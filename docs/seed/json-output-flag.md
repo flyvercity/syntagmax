@@ -2,7 +2,7 @@
 generated-by: "Gate Input"
 source: docs/drafts/pr-186-description.md
 generated-at: 2026-11-28T12:34:47Z
-draft: true
+draft: false
 consumed: false
 consumed-at:
 ---
@@ -14,12 +14,12 @@ Allow tool output to be consumed by other programs. A global `--json` flag makes
 
 ## Interface & Configuration
 - New global CLI flag: `--json`.
-- Initially applies to the reports of the change (`change`) and tracing commands.
+- Applies to every command that generates Markdown reports (including change and tracing).
 
 ## Expected Behaviour & Examples
 - Without `--json`: behaviour unchanged (Markdown).
-- With `--json`: change and tracing reports are written as JSON with equivalent content.
-- Behaviour for commands without a JSON report is to be decided in planning.
+- With `--json`: every Markdown-generating command emits equivalent JSON instead.
+- The JSON schemas are chosen during planning and must be documented.
 
 ## Constraints
 - JSON structure should be stable and documented.

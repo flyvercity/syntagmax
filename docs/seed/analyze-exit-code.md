@@ -2,7 +2,7 @@
 generated-by: "Gate Input"
 source: docs/drafts/pr-186-description.md
 generated-at: 2026-11-28T12:34:47Z
-draft: true
+draft: false
 consumed: false
 consumed-at:
 ---
@@ -18,7 +18,7 @@ No new CLI options. Existing `analyze` behaviour changes only in its process exi
 ## Expected Behaviour & Examples
 - No errors found: exit code 0.
 - One or more errors found: non-zero exit code.
-- Whether warnings affect the exit code is to be decided in planning (default assumption: they do not).
+- Warnings alone do not change the exit code, unless the existing global `--warnings-as-errors` flag is given (then warnings count as errors).
 
 ## Constraints
 - Output format is unchanged.

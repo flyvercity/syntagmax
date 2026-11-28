@@ -2,7 +2,7 @@
 generated-by: "Gate Input"
 source: docs/drafts/pr-186-description.md
 generated-at: 2026-11-28T12:34:47Z
-draft: true
+draft: false
 consumed: false
 consumed-at:
 ---
@@ -17,9 +17,9 @@ Allow metamodel attributes to be typed as dates, so date values are validated.
 - Example rule: `attribute due is mandatory date`.
 
 ## Expected Behaviour & Examples
-- Accepted: `YYYY-MM-DD`, optionally with a time component (e.g. `2026-11-28`, `2026-11-28T12:30:00`).
+- Accepted: `YYYY-MM-DD`, optionally with a time component (e.g. `2026-11-28`, `2026-11-28T12:30:00`), in whatever forms `dateutil.parse` accepts.
 - Anything else is reported as a validation error.
-- The exact accepted time format (separator, seconds, timezone) is to be decided in planning.
+- Validation only: no comparisons or date-based conditions in the metamodel.
 
 ## Constraints
 - Existing metamodels continue to work unchanged.

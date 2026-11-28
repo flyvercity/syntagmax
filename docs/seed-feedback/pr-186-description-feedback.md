@@ -61,6 +61,17 @@ With this flag, all caomand that generate markdowns shall generate JSON. You can
 
 ---
 
+### Resolution (2026-11-28)
+All six answers were folded into the seeds:
+1. NBSP in contents is a warning for all commands → `nbsp-in-text-not-blocking-attr-ops.md`.
+2. Simple-markdown edit has parity with the Obsidian driver → `simple-markdown-edit.md`.
+3. `--json` applies to all Markdown-generating commands; schemas chosen and documented in planning → `json-output-flag.md`.
+4. Exit code is non-zero on errors; warnings count only with `--warnings-as-errors` (already a global flag) → `analyze-exit-code.md`.
+5. `date` is validation-only, using `dateutil.parse` → `metamodel-date-type.md`.
+6. Translations confirmed.
+
+---
+
 ## 5. What Was Discarded
 
 ### Foreign Assumptions
