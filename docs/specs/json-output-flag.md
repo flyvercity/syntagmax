@@ -2,8 +2,8 @@
 generated-by: "Plan Spec"
 source: docs/seed/json-output-flag.md
 generated-at: 2026-11-28T13:30:00Z
-status: draft
-critiqued-revision:
+status: critiqued
+critiqued-revision: 081a1a8
 ---
 
 # Spec: Global `--json` Output Flag
@@ -15,8 +15,9 @@ Reports are produced only as Markdown (or CSV for `trace`), which is hard for ot
 1. A global flag `--json` (on the `rms` group, stored in `Params`) switches report output to JSON. Without it, behaviour is unchanged.
 2. Supported commands: `analyze`, `change` (including `--summary` and `--single`), and `trace`.
 3. `publish --json` fails with a clear error (a published document is not a report). Commands that produce no report (`init`, `edit`, `ci`, `ai`, `mcp`, `schema`) ignore the flag.
-4. Default JSON file names mirror the Markdown/CSV defaults with a `.json` extension (e.g. `report.json`). An explicit `--output` path is used as given. `--output console` writes JSON to stdout.
-5. In `--json` mode, stdout carries only JSON when output is `console`. Human-readable status/progress/warning messages go to stderr.
+4. Default JSON file names mirror the Markdown/CSV defaults with a `.json` extension (e.g. `report.json`). For file-valued `--output` (`analyze`, `trace`, `change report --single`) the explicit path is used as given. For `change report` without `--single`, `--output` remains a directory (as today) and one `.json` file per input record is written into it. `--output console` writes JSON to stdout.
+5. In `--json` mode, stdout carries only JSON when output is `console`. Human-readable status/progress/warning messages go to stderr. This covers both `u.pprint` output and Python `logging` output (the `RichHandler` configured in `cli.py` writes to stdout by default and must be redirected to stderr in `--json` mode).
+5a. `change report --json` always produces well-formed JSON documents with a top-level `records` array. A per-record file contains exactly one record. `--single` and `--output console` produce one document containing all records (no `--- <filename> ---` separators in JSON mode). When no changes are detected, a valid document with `records: []` is still emitted (to stdout, or to the consolidated output file path); the "No changes detected" warning goes to stderr.
 6. Every JSON report is an object with `schema_version` (integer, starting at 1), `command`, and data fields mirroring the Markdown/CSV content. Keys are lowercase snake_case and not localized; text values follow `--lang`.
 7. Change reports include text and structured before/after values; images are referenced by path, not embedded. `--summary` omits content, as in Markdown.
 8. JSON Schema files for each report ship with the package and are documented in `docs/reference/` with an example per report.
@@ -36,7 +37,7 @@ Reports are produced only as Markdown (or CSV for `trace`), which is hard for ot
 - New module `syntagmax/json_output.py` with helpers: envelope builder (`schema_version`, `command`), JSON serialization (UTF-8, `ensure_ascii=False`, indented), file/console writer, and an output-name helper that swaps the extension.
 - Serializers beside existing renderers, working from the existing data objects (not by parsing Markdown): `Report.to_dict()`, change-report data `to_dict()`, `TraceMatrix.to_dict()`.
 - Command wiring: each supported command chooses renderer by `obj['json']`. `publish` raises a clear `FatalError` when the flag is set.
-- Output separation: in JSON mode, `u.pprint` writes to stderr (single switch in `utils.py`) so stdout stays clean.
+- Output separation: in JSON mode, `u.pprint` writes to stderr (single switch in `utils.py`) and the logging `RichHandler` in `cli.py` is built on a stderr console, so stdout stays clean.
 - Trace plugins: when `trace_plugins` are configured, plugins take over exactly as today and `--json` does not apply to them (documented).
 - Schemas: `src/syntagmax/resources/schemas/<report>.schema.json`, validated in tests against real output; documented in `docs/reference/json-output.md`.
 
@@ -58,7 +59,8 @@ flowchart LR
 ## Testing & Risk Strategy
 - Per command: JSON output parses, validates against its JSON Schema, and carries the same facts as the Markdown/CSV (counts of errors, artifacts changed, matrix rows).
 - Flag matrix: with/without `--json`; `--output console`; explicit output; `--summary`; `--single`; `--lang ru` (text localized, keys not).
-- Stdout purity: `--json --output console` stdout parses as a single JSON document even when warnings occur (they appear on stderr).
+- Stdout purity: `--json --output console` stdout parses as a single JSON document even when warnings occur (they appear on stderr), including `logging` warnings/info and the "no changes" case.
+- `change report --json`: multi-record console output is one document; no-changes yields `records: []`; non-`--single` file output writes one `.json` per record into the `--output` directory.
 - `publish --json` errors clearly; non-report commands ignore the flag.
 - Non-ASCII content (Cyrillic) survives round-trip.
 - Risk: large scope. Mitigation: staged tasks; Markdown paths untouched.
