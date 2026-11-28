@@ -25,11 +25,11 @@ status: not-started
 
 ## Implementation Guidance
 - **Files to create or modify**:
-  - `src/syntagmax/cli_publish.py::publish`: at function entry (before argument and config validation) `if obj.get('json_output'): raise FatalError(...)`? `FatalError` takes a list of errors and `main()` prints "N fatal error(s)" with exit 1 - inspect `errors.py` and choose the exception whose message reads clearly (`RMSException` -> "Failed: ..." exit 2 is also acceptable); the message must say `--json` is not supported for `publish` and that the published document is Markdown.
+  - `src/syntagmax/cli_publish.py::publish`: at function entry (before argument and config validation) `if obj.get('json_output'): raise FatalError(...)` (as in the spec; `FatalError` takes `list[str] | str`; `main()` prints "1 fatal error(s): ..." and exits 1; `FatalError` is raised from the command, so it propagates as `result.exception` under `CliRunner.invoke`, with empty `result.output`). The message must say `--json` is not supported for `publish` and that the published document is Markdown.
 - **Established patterns to follow**: `tests/test_cli_publish.py`.
 
 ## Verification Requirements
-- **Automated tests**: `tests/test_json_output_publish.py` (new): `--json publish --all` outside a project (no config) fails with the `--json` message, not the config error; with a valid project fails with non-zero exit and message; `--json init` (tmp dir), `--json schema config` (stdout still a valid JSON schema, unaffected), `--json change baseline --dry-run` (skip if git unavailable) are not affected by the flag.
+- **Automated tests**: `tests/test_json_output_publish.py` (new): `--json publish --all` outside a project (no config) fails with a `FatalError` whose message mentions `--json` (assert on `result.exception`, not `result.output`, following `tests/test_cli_publish.py`), not the config error; with a valid project fails with non-zero exit and message; `--json init` (tmp dir), `--json schema config` (stdout still a valid JSON schema, unaffected), `--json change baseline --dry-run` (skip if git unavailable) are not affected by the flag.
 - **Manual / integration checks**: none beyond tests.
 - **Risk coverage**: ordering of `publish` validation (critique E5).
 - **Demo command**: `uv run pytest tests/test_json_output_publish.py tests/test_cli_publish.py -q`
