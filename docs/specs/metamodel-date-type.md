@@ -13,7 +13,7 @@ Metamodel attributes can be `string`, `integer`, `boolean`, `reference` or `enum
 
 ## Requirements
 1. The metamodel DSL accepts `date` as an attribute type, e.g. `attribute due is mandatory date`, including the `multiple` form and conditions, like other types.
-2. A string value is valid if it starts with a calendar date in extended form `YYYY-MM-DD` (checked by the pattern `^\d{4}-\d{2}-\d{2}`) and the whole string is accepted by `dateutil.parser.isoparse`, optionally with a time component and timezone (`T` or space separator). Strings without a leading `YYYY-MM-DD` are invalid even if `isoparse` would accept them: year-only or compact forms (`2026`, `20261128`), year-month (`2026-11`), ISO week dates (`2026-W48`) and ordinal dates (`2026-332`). Surrounding whitespace is not stripped.
+2. A string value is valid if it starts with a calendar date in extended form `YYYY-MM-DD` followed only by end of string or a `T`/space time separator (checked by the pattern `\d{4}-\d{2}-\d{2}(?:[T ]|\Z)`, ASCII digits only) and the whole string is accepted by `dateutil.parser.isoparse`, optionally with a time component and timezone (`T` or space separator). Strings without a leading `YYYY-MM-DD` are invalid even if `isoparse` would accept them: year-only or compact forms (`2026`, `20261128`), year-month (`2026-11`), ISO week dates (`2026-W48`) and ordinal dates (`2026-332`). Surrounding whitespace is not stripped.
 3. A value that is already a Python `date` or `datetime` is valid. Native `int`, `float` and `bool` values are invalid. Note: the extractors convert YAML values with `str()` before validation (`Extractor._yaml_value_to_str`), so file-based artifacts always reach the validator as strings (`2026-11-28` becomes `'2026-11-28'`, an unquoted `20261128` becomes `'20261128'` and is rejected per requirement 2); native `date`/`datetime` values only arrive from direct or plugin callers.
 4. Any other value produces a validation error in the Attribute category with a localized message (en and ru).
 5. Validation only: no comparison operators or date-based conditions are added.
@@ -32,7 +32,7 @@ Metamodel attributes can be `string`, `integer`, `boolean`, `reference` or `enum
 - Transformer: `type_date` returns `{'type': 'date'}`.
 - Validator: new `date` branch in `_check_type`:
   - `datetime.date`/`datetime.datetime` instance → valid (`bool` is not a `date`, so it falls through to the error);
-  - `str` matching `^\d{4}-\d{2}-\d{2}` and accepted by `isoparse` → valid;
+  - `str` matching that pattern and accepted by `isoparse` → valid;
   - anything else (including `int`/`float`/`bool`, or `isoparse` raising `ValueError`) → append a localized error.
 - Dependency: add `python-dateutil` (bounded) to `[project].dependencies` in `pyproject.toml`, refresh `uv.lock` (the MSI workflow runs `uv sync --frozen`), and add `"dateutil"` to `[tool.cxfreeze.build_exe].packages` (the frozen package list is explicit).
 - Localization: add the new message to the `en`/`ru` `messages.po` catalogs and compile them (`uv run pybabel compile -d src/syntagmax/resources/locales`); the committed `messages.mo` files are what `i18n.py` loads, and `scripts/update-translations.py` does not compile.

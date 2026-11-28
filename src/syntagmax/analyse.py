@@ -22,8 +22,9 @@ _DEFAULT_BOOL_TRUTHY = {'true', 'yes', '1'}
 _DEFAULT_BOOL_FALSY = {'false', 'no', '0'}
 _DEFAULT_BOOL_ALLOWED = _DEFAULT_BOOL_TRUTHY | _DEFAULT_BOOL_FALSY
 
-# A `date` string must start with an extended-form calendar date; isoparse then validates the whole value.
-_DATE_PREFIX = re.compile(r'^\d{4}-\d{2}-\d{2}')
+# A `date` string must be an extended-form calendar date, optionally followed by a `T` or space and a time;
+# isoparse then validates the whole value.
+_DATE_PREFIX = re.compile(r'\d{4}-\d{2}-\d{2}(?:[T ]|\Z)', re.ASCII)
 
 
 class ArtifactValidator:
