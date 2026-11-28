@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Syntagmax analyze report",
+  "type": "object",
+  "required": ["schema_version", "command", "error_count", "errors", "metrics", "metrics_by_input", "impact", "tasks_summary", "tree_text"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "command": {"const": "analyze"},
+    "error_count": {"type": "integer", "minimum": 0},
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["message", "category", "input_record", "artifact_id", "artifact_type", "file_path", "line_range"],
+        "properties": {
+          "message": {"type": "string"},
+          "category": {"type": "string"},
+          "input_record": {"type": ["string", "null"]},
+          "artifact_id": {"type": ["string", "null"]},
+          "artifact_type": {"type": ["string", "null"]},
+          "file_path": {"type": ["string", "null"]},
+          "line_range": {
+            "oneOf": [
+              {"type": "null"},
+              {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2}
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "metrics": {"type": ["object", "null"]},
+    "metrics_by_input": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["input", "metrics"],
+            "properties": {"input": {"type": "string"}, "metrics": {"type": ["object", "null"]}},
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "impact": {"type": ["object", "null"]},
+    "tasks_summary": {"type": ["object", "null"]},
+    "tree_text": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false
+}

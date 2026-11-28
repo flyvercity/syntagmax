@@ -2,7 +2,7 @@
 generated-by: "Plan Spec"
 source: docs/seed/json-output-flag.md
 generated-at: 2026-11-28T13:30:00Z
-status: split
+status: implemented
 critiqued-revision: 081a1a8
 ---
 

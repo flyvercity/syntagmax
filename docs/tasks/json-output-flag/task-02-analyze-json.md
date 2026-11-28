@@ -4,12 +4,12 @@ source: docs/specs/json-output-flag.md
 generated-at: 2026-11-28T15:50:00+02:00
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 02: `analyze --json`
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/json-output-flag.md`
 - **Depends on**: `task-01-flag-and-json-helpers.md`
 - **Blocks**: `task-06-docs-and-changelog.md`

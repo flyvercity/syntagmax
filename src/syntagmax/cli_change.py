@@ -9,6 +9,7 @@ from pathlib import Path
 import click
 
 import syntagmax.utils as u
+import syntagmax.json_output as jo
 from syntagmax.config import Params
 
 
@@ -37,6 +38,50 @@ def _generate_fallback_diff(base_content: str | None, target_content: str | None
         tofile=f'b/{filepath}',
     )
     return ''.join(diff)
+
+
+def _consolidated_json_path(output_path: str, single: bool, base_label: str, target_label: str, date_str: str, summary: bool) -> Path:
+    """Path of the consolidated JSON document: an explicit file with --single, otherwise a file inside the output directory."""
+    out_p = Path(output_path)
+    if single and not (out_p.is_dir() or output_path.endswith('/') or output_path.endswith('\\')):
+        return out_p
+    suffix = '-summary' if summary else ''
+    return out_p / f'change-{base_label}-to-{target_label}-{date_str}{suffix}.json'
+
+
+def _write_json_reports(
+    reports: list[tuple[str, str]],
+    json_records: list[dict],
+    output_path: str,
+    single: bool,
+    base: str,
+    target: str,
+    generated_at: str,
+    base_label: str,
+    target_label: str,
+    date_str: str,
+    summary: bool,
+) -> None:
+    """Write JSON change reports: one document for console/--single, otherwise one file per input record."""
+    from syntagmax.change_render import change_document
+
+    if output_path == 'console' or single:
+        doc = change_document(json_records, base, target, generated_at, summary)
+        if output_path == 'console':
+            jo.emit(doc, 'console')
+            return
+        out_p = _consolidated_json_path(output_path, single, base_label, target_label, date_str, summary)
+        jo.emit(doc, str(out_p))
+        u.pprint('[green]Change report generated:[/green]')
+        u.pprint(f'  {out_p.absolute()}')
+        return
+
+    out_dir = Path(output_path)
+    u.pprint('[green]Change report generated:[/green]')
+    for (filename, _md), record in zip(reports, json_records):
+        file_path = out_dir / filename
+        jo.emit(change_document([record], base, target, generated_at, summary), str(file_path))
+        u.pprint(f'  {file_path.absolute()}')
 
 
 @click.group(help='Change Analysis Commands')
@@ -79,6 +124,8 @@ def change_report(
         compare_sidecar_artifacts,
     )
     from syntagmax.change_render import (
+        change_document,
+        change_record_to_dict,
         render_change_report,
         render_summary_report,
         ChangeReportData,
@@ -86,6 +133,7 @@ def change_report(
     )
     import git
 
+    json_mode = jo.is_json(obj)
     config = u.load_config_or_exit(obj, obj['config_file'])
 
     # Open repo
@@ -162,6 +210,7 @@ def change_report(
 
         # Generate reports per record
         reports: list[tuple[str, str]] = []  # (filename, markdown)
+        json_records: list[dict] = []  # JSON mode: serialized per-record reports (parallel to `reports`)
 
         record_names = set(base_blocks.keys()) | set(target_blocks.keys())
         if files_by_record:
@@ -169,6 +218,12 @@ def change_report(
 
         if not record_names:
             u.pprint('[yellow]No changes detected between the specified revisions.[/yellow]')
+            if json_mode:
+                doc = change_document([], base, target, generated_at, summary)
+                if output_path == 'console':
+                    jo.emit(doc, 'console')
+                else:
+                    jo.emit(doc, str(_consolidated_json_path(output_path, single, base_label, target_label, date_str, summary)))
             return
 
         for record_name in sorted(record_names):
@@ -206,7 +261,10 @@ def change_report(
                 extraction_errors=[e for e in extraction_errors if e.file_path in {f.path for f in file_diffs} or not file_diffs],
             )
 
-            if summary:
+            if json_mode:
+                markdown = ''
+                json_records.append(change_record_to_dict(report_data, summary))
+            elif summary:
                 markdown = render_summary_report(report_data)
             else:
                 markdown = render_change_report(report_data)
@@ -214,11 +272,15 @@ def change_report(
             # Build filename
             safe_name = record_name.replace(' ', '-').replace('/', '_').replace('\\', '_')
             suffix = '-summary' if summary else ''
-            filename = f'{safe_name}-{base_label}-to-{target_label}-{date_str}{suffix}.md'
+            filename = f'{safe_name}-{base_label}-to-{target_label}-{date_str}{suffix}' + ('.json' if json_mode else '.md')
             reports.append((filename, markdown))
 
     # Write output
-    if output_path == 'console':
+    if json_mode:
+        _write_json_reports(
+            reports, json_records, output_path, single, base, target, generated_at, base_label, target_label, date_str, summary
+        )
+    elif output_path == 'console':
         for filename, markdown in reports:
             if len(reports) > 1:
                 print(f'\n--- {filename} ---\n')

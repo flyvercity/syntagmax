@@ -24,7 +24,8 @@ def test_params_annotations():
         'allow_dirty_worktree',
         'language',
         'suppress_tracing',
-        'tasks'
+        'tasks',
+        'json_output'
     }
     assert set(hints.keys()) == expected_keys
 
@@ -48,6 +49,8 @@ def test_params_annotations():
     assert hints['language'] is str
     assert hints['suppress_tracing'] is bool
     assert hints['tasks'] is bool
+    assert get_origin(hints['json_output']) is NotRequired
+    assert get_args(hints['json_output'])[0] is bool
 
 
 def test_params_required_keys():
@@ -68,5 +71,6 @@ def test_params_required_keys():
     }
     assert optional == {
         'log_level',
-        'warnings_as_errors'
+        'warnings_as_errors',
+        'json_output'
     }

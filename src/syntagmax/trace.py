@@ -33,6 +33,25 @@ class TraceMatrix:
     record_names: dict[str, str] = field(default_factory=dict)  # artifact ID → input record name
 
 
+    def to_dict(self) -> dict:
+        """JSON-ready representation mirroring the CSV content (`record_names` is not emitted)."""
+        return {
+            'direction': self.direction,
+            'child_type': self.child_type,
+            'parent_type': self.parent_type,
+            'attribute_names': list(self.attribute_names),
+            'records': [
+                {
+                    'record_number': r.record_number,
+                    'lead_id': r.lead_id,
+                    'linked_id': r.linked_id,
+                    'attributes': {name: r.attributes.get(name, '') for name in self.attribute_names},
+                }
+                for r in self.records
+            ],
+        }
+
+
 def _serialize_attribute(value) -> str:
     """Serialize an artifact attribute value to a string for CSV output."""
     if value is None:

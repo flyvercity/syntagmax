@@ -14,6 +14,12 @@ if TYPE_CHECKING:
 console = Console()
 
 
+def use_stderr(enabled: bool = True) -> None:
+    """Route human-readable (rich) output to stderr (JSON mode) or back to stdout."""
+    global console
+    console = Console(stderr=enabled)
+
+
 def pprint(what: str):
     console.print(what)  # type: ignore
 

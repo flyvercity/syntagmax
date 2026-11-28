@@ -9,6 +9,7 @@ and this project uses [Calendar Versioning](https://calver.org/) with the scheme
 
 ### Added
 
+- Global `--json` flag: `analyze`, `change report` (including `--summary` and `--single`) and `trace` emit machine-readable JSON (`schema_version`, `command`, snake_case keys) instead of Markdown/CSV, with JSON Schemas shipped in the package and documented in `docs/reference/json-output.md`. In JSON mode status messages and logs go to stderr so `--output console` prints a single JSON document; `publish --json` is rejected with an error and other commands ignore the flag. Exit codes (including `analyze` exiting with 1 on errors) are unchanged
 - New `date` attribute type in the metamodel (`attribute due is mandatory date`): values must be ISO-8601 calendar dates (`YYYY-MM-DD`, optionally with time and timezone); invalid values are reported as attribute errors in English and Russian
 - `edit attrs` now works on sections that use the `simple-markdown` driver (`--type attr`); `--type field` is rejected for it with a clear message, and `edit markers renumber --section` reports that sections using other drivers are not applicable
 

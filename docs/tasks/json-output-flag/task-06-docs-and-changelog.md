@@ -4,12 +4,12 @@ source: docs/specs/json-output-flag.md
 generated-at: 2026-11-28T15:50:00+02:00
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 06: Documentation and changelog
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/json-output-flag.md`
 - **Depends on**: `task-02-analyze-json.md`, `task-03-change-json.md`, `task-04-trace-json.md`, `task-05-publish-rejection.md`
 - **Blocks**: `None`

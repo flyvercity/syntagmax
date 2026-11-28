@@ -20,6 +20,7 @@ The CLI is invoked as `syntagmax`. All commands share a set of global options th
 | `--cwd PATH` | Path | current dir | Change the working directory before executing |
 | `--no-git` | Flag | off | Skip git history extraction |
 | `--lang CODE` | String | from config | Override output language for reports |
+| `--json` | Flag | off | Emit machine-readable JSON reports for `analyze`, `change report` and `trace` (rejected by `publish`; ignored by other commands). See [JSON output](json-output.md) |
 | `--version` | Flag | — | Show version and exit |
 | `--help` | Flag | — | Show help and exit |
 
@@ -96,10 +97,14 @@ Available steps (in dependency order):
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `--output PATH` | String | `<output_path>/report.md` | Report output file path (use `console` for stdout) |
+| `--output PATH` | String | `<output_path>/report.md` (`report.json` with `--json`) | Report output file path (use `console` for stdout) |
 | `--allow-dirty-worktree` | Flag | off | Allow analysis on a dirty git worktree |
 | `--suppress-tracing` | Flag | off | Suppress tracing model errors |
 | `--tasks` | Flag | off | Enable task generation (overrides `tasks_enabled` in config) |
+
+#### JSON output
+
+With the global `--json` flag the report is written as JSON (`report.json`) instead of Markdown, or printed to stdout as a single JSON document with `--output console`. The exit status is the same as in Markdown mode. See [JSON output](json-output.md).
 
 #### Exit status
 
@@ -136,6 +141,8 @@ Publish project inputs to structured Markdown documents, with optional DOCX/PDF 
 ```
 syntagmax publish [OPTIONS] [RECORDS...]
 ```
+
+> The global `--json` flag is not supported by `publish` (a published document is Markdown, not a report); the command fails with an error.
 
 #### Arguments
 
@@ -197,6 +204,8 @@ Export traceability matrix as CSV or TSV.
 syntagmax trace [OPTIONS]
 ```
 
+With the global `--json` flag the matrix is written as JSON instead (`--delimiter` is ignored; trace plugins are not affected). See [JSON output](json-output.md).
+
 Uses left outer join semantics — every lead artifact appears even if it has no links to the target type.
 
 #### Options
@@ -209,7 +218,7 @@ Uses left outer join semantics — every lead artifact appears even if it has no
 | `--attribute NAME` | String (repeatable) | — | Additional lead artifact attributes to include as columns |
 | `--flat` | Flag | off | Combine multiple linked IDs into semicolon-separated values |
 | `--delimiter CHAR` | String | `,` (auto `\t` for `.tsv`) | Column delimiter |
-| `--output PATH` | String | `<output_path>/trace/trace-<child>-<parent>-<date>.csv` | Output file path. Use `console` for stdout. |
+| `--output PATH` | String | `<output_path>/trace/trace-<child>-<parent>-<date>.csv` (`.json` with `--json`) | Output file path. Use `console` for stdout. |
 
 #### Plugin-Based Export
 
@@ -283,7 +292,7 @@ syntagmax change report [OPTIONS]
 |--------|------|---------|-------------|
 | `--base REV` | String | **required** | Base Git revision (commit, tag, branch, HEAD, HEAD~N, or `working`) |
 | `--target REV` | String | **required** | Target Git revision |
-| `--output PATH` | String | `.syntagmax/outputs/change/` | Output directory or `console` for stdout |
+| `--output PATH` | String | `.syntagmax/outputs/change/` | Output directory or `console` for stdout (with `--json`, `--single` accepts a file path) |
 | `--include-non-artifact` | Flag | off | Include non-artifact text block changes |
 | `--single` | Flag | off | Generate a single consolidated report across all input records |
 | `--summary` | Flag | off | Generate abbreviated summary report (no content or attribute diffs) |

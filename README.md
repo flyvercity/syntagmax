@@ -145,6 +145,18 @@ syntagmax --render-tree analyze
 syntagmax --render-tree analyze --output console
 ```
 
+### JSON Output
+
+Add the global `--json` flag to get machine-readable JSON instead of Markdown (or CSV for `trace`) from `analyze`, `change report` and `trace`:
+
+```bash
+syntagmax --json analyze --output console
+syntagmax --json change report --base HEAD~1 --target HEAD --output console
+syntagmax --json trace --child REQ --parent SYS --output console
+```
+
+In JSON mode stdout carries only the JSON document; status messages go to stderr. JSON Schemas ship with the package. `publish` does not support `--json`. See [docs/reference/json-output.md](docs/reference/json-output.md).
+
 ### Report Configuration
 
 Optional report formatting settings in `config.toml`:

@@ -840,3 +840,128 @@ def render_summary_report(data: ChangeReportData) -> str:
     )
 
     return '\n'.join(lines)
+
+
+# ---------------------------------------------------------------------------
+# JSON serialization (machine-readable counterpart of the Markdown renderers)
+# ---------------------------------------------------------------------------
+
+
+def _json_changes(changes: dict, summary: bool) -> dict:
+    """Serialize a {name: (old, new)} mapping; values are omitted in summary mode."""
+    from syntagmax.json_output import to_jsonable
+
+    if summary:
+        return {name: {} for name in changes}
+    return {name: {'before': to_jsonable(old), 'after': to_jsonable(new)} for name, (old, new) in changes.items()}
+
+
+def _json_image_properties(props) -> dict | None:
+    if props is None:
+        return None
+    return {'size_bytes': props.size_bytes, 'width': props.width, 'height': props.height}
+
+
+def _json_artifact(aid: str, atype: str, blk, file_path: str, summary: bool) -> dict:
+    from syntagmax.json_output import to_jsonable
+
+    entry: dict[str, Any] = {'id': aid, 'type': atype, 'file_path': file_path}
+    if not summary:
+        entry['fields'] = to_jsonable(blk.artifact.fields)
+    return entry
+
+
+def _json_fragment(change: TextFragmentChange, summary: bool) -> dict:
+    entry: dict[str, Any] = {
+        'status': change.status.name.lower(),
+        'file_path': change.file_path,
+        'marker': change.marker,
+        'old_lines': list(change.old_lines) if change.old_lines else None,
+        'new_lines': list(change.new_lines) if change.new_lines else None,
+    }
+    if not summary:
+        entry['old_content'] = change.old_content
+        entry['new_content'] = change.new_content
+    return entry
+
+
+def change_record_to_dict(data: ChangeReportData, summary: bool = False) -> dict:
+    """Serialize the change report of one input record to JSON-ready primitives.
+
+    With `summary=True` content (field values, texts, fallback diffs) is omitted,
+    as in the Markdown summary report. Images are referenced by path only.
+    """
+    from syntagmax.json_output import to_jsonable
+
+    added: list[dict] = []
+    removed: list[dict] = []
+    modified: list[dict] = []
+    if data.artifact_diff:
+        added = [_json_artifact(aid, atype, blk, fp, summary) for aid, atype, blk, fp in data.artifact_diff.added]
+        removed = [_json_artifact(aid, atype, blk, fp, summary) for aid, atype, blk, fp in data.artifact_diff.removed]
+        for ch in data.artifact_diff.modified:
+            entry: dict[str, Any] = {
+                'id': ch.aid,
+                'type': ch.atype,
+                'file_path': ch.file_path,
+                'content_changed': ch.content_changed,
+                'changed_fields': _json_changes(ch.changed_fields, summary),
+            }
+            if not summary:
+                entry['before_text'] = ch.base_raw_text.strip() if ch.content_changed else None
+                entry['after_text'] = ch.target_raw_text.strip() if ch.content_changed else None
+            modified.append(entry)
+
+    fragments: list[dict] = []
+    if data.text_diff:
+        for ch in [*data.text_diff.added, *data.text_diff.removed, *data.text_diff.modified]:
+            fragments.append(_json_fragment(ch, summary))
+
+    binary = [
+        {
+            'id': bc.aid,
+            'type': bc.atype,
+            'file_path': bc.file_path,
+            'status': bc.status,
+            'binary_changed': bc.binary_changed,
+            'hash_base': bc.hash_base,
+            'hash_target': bc.hash_target,
+            'base_properties': _json_image_properties(bc.base_properties),
+            'target_properties': _json_image_properties(bc.target_properties),
+            'field_changes': _json_changes(bc.field_changes, summary),
+        }
+        for bc in data.binary_diff
+    ]
+
+    errors = []
+    for err in data.extraction_errors:
+        entry = {'file_path': err.file_path, 'error_message': err.error_message}
+        if not summary:
+            entry['fallback_diff'] = err.fallback_diff
+        errors.append(entry)
+
+    return to_jsonable(
+        {
+            'record_name': data.record_name,
+            'summary': compute_summary(data),
+            'file_diffs': [{'path': fd.path, 'status': fd.status.name.lower(), 'old_path': fd.old_path} for fd in data.file_diffs],
+            'artifacts': {'added': added, 'removed': removed, 'modified': modified},
+            'text_fragments': fragments,
+            'binary_artifacts': binary,
+            'extraction_errors': errors,
+        }
+    )
+
+
+def change_document(records: list[dict], base_revision: str, target_revision: str, generated_at: str, summary: bool = False) -> dict:
+    """Wrap serialized per-record change reports into the top-level JSON document."""
+    from syntagmax.json_output import envelope
+
+    return envelope(
+        'change',
+        base_revision=base_revision,
+        target_revision=target_revision,
+        generated_at=generated_at,
+        summary=summary,
+        records=records,
+    )
