@@ -3,8 +3,8 @@ generated-by: "Gate Input"
 source: docs/drafts/pr-186-description.md
 generated-at: 2026-11-28T12:34:47Z
 draft: false
-consumed: false
-consumed-at:
+consumed: true
+consumed-at: 2026-11-28T13:30:00Z
 ---
 
 # Seed: Edit Capabilities for the Simple Markdown Driver
