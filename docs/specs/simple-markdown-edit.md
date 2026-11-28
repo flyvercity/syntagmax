@@ -2,8 +2,8 @@
 generated-by: "Plan Spec"
 source: docs/seed/simple-markdown-edit.md
 generated-at: 2026-11-28T13:30:00Z
-status: draft
-critiqued-revision:
+status: critiqued
+critiqued-revision: d675c03
 ---
 
 # Spec: Simple Markdown Edit Parity and NBSP Warning
