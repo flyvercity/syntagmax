@@ -2,7 +2,7 @@
 generated-by: "Plan Spec"
 source: docs/seed/simple-markdown-edit.md
 generated-at: 2026-11-28T13:30:00Z
-status: critiqued
+status: split
 critiqued-revision: d675c03
 ---
 
