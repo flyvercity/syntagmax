@@ -7,6 +7,10 @@ and this project uses [Calendar Versioning](https://calver.org/) with the scheme
 
 ## [Unreleased]
 
+### Added
+
+- New `date` attribute type in the metamodel (`attribute due is mandatory date`): values must be ISO-8601 calendar dates (`YYYY-MM-DD`, optionally with time and timezone); invalid values are reported as attribute errors in English and Russian
+
 ### Changed
 
 - `syntagmax analyze` now exits with code 1 when the report contains errors, so CI pipelines can gate on analysis results (errors suppressed by `--suppress-tracing` and warnings do not count)
