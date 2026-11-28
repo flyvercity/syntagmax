@@ -559,7 +559,7 @@ class TestManipulateAttributes:
         cfg_path.write_text(cfg_content, encoding='utf-8')
         config = Config(params=params, config_filename=cfg_path)
 
-        with pytest.raises(FatalError, match='Only the "obsidian" driver is supported'):
+        with pytest.raises(FatalError, match="drivers are supported"):
             manipulate_attributes(
                 config=config,
                 section='src',
@@ -570,6 +570,39 @@ class TestManipulateAttributes:
                 csv_mapping=None,
                 dry_run=False,
             )
+
+    def test_simple_markdown_driver_accepted(self, params, tmp_path):
+        """simple-markdown sections can be edited with --type attr."""
+        reqs = tmp_path / 'reqs'
+        reqs.mkdir()
+        f = reqs / 'REQ-001.md'
+        f.write_text('---\nid: REQ-001\n---\nBody.\n', encoding='utf-8')
+        cfg_path = tmp_path / 'config.toml'
+        cfg_path.write_text('base = "."\n[[input]]\nname = "sm"\ndir = "reqs"\ndriver = "simple-markdown"\natype = "REQ"\n', encoding='utf-8')
+        config = Config(params=params, config_filename=cfg_path)
+
+        manipulate_attributes(config, 'sm', 'add', 'attr', 'status', 'draft', None, False)
+
+        assert 'status: draft' in f.read_text(encoding='utf-8')
+
+    def test_simple_markdown_field_type_rejected(self, params, tmp_path):
+        """simple-markdown has no inline fields, so --type field fails clearly."""
+        (tmp_path / 'reqs').mkdir()
+        cfg_path = tmp_path / 'config.toml'
+        cfg_path.write_text('base = "."\n[[input]]\nname = "sm"\ndir = "reqs"\ndriver = "simple-markdown"\natype = "REQ"\n', encoding='utf-8')
+        config = Config(params=params, config_filename=cfg_path)
+
+        with pytest.raises(FatalError, match='no inline fields'):
+            manipulate_attributes(config, 'sm', 'add', 'field', 'status', 'draft', None, False)
+
+    @pytest.mark.parametrize('driver', ['markdown', 'ipynb'])
+    def test_other_drivers_still_rejected(self, params, tmp_path, driver):
+        cfg_path = tmp_path / 'config.toml'
+        cfg_path.write_text(f'base = "."\n[[input]]\nname = "x"\ndir = "."\ndriver = "{driver}"\natype = "REQ"\n', encoding='utf-8')
+        config = Config(params=params, config_filename=cfg_path)
+
+        with pytest.raises(FatalError, match='drivers are supported'):
+            manipulate_attributes(config, 'x', 'add', 'attr', 'status', 'draft', None, False)
 
     def test_nonexistent_section_raises(self, params, tmp_path):
         """Test that a nonexistent section raises an error."""

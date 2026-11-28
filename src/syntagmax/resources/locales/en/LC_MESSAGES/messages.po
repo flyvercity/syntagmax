@@ -392,6 +392,9 @@ msgstr "AID is required"
 msgid "Non-breaking space (NBSP) detected in requirement at line {line} in {file}"
 msgstr "Non-breaking space (NBSP) detected in requirement at line {line} in {file}"
 
+msgid "Non-breaking space (NBSP) detected in contents of requirement at line {line} in {file}"
+msgstr "Non-breaking space (NBSP) detected in contents of requirement at line {line} in {file}"
+
 msgid "Invalid metadata in YAML at line {line}"
 msgstr "Invalid metadata in YAML at line {line}"
 

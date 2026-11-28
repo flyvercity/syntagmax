@@ -4,12 +4,12 @@ source: docs/specs/simple-markdown-edit.md
 generated-at: 2026-11-28T14:00:00Z
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 01: NBSP split in the Obsidian/markdown extractor
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/simple-markdown-edit.md`
 - **Depends on**: `None`
 - **Blocks**: `task-02-nbsp-simple-markdown.md` (shares `messages.po`), `task-06-docs-and-changelog.md`

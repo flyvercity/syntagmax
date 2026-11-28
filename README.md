@@ -293,7 +293,7 @@ All artifacts renumbered from 1 in sort order.
 
 ### Bulk Attribute Manipulation
 
-The `edit attrs` command adds, removes, or replaces attributes across all artifacts in an input section. Only the Obsidian driver is supported.
+The `edit attrs` command adds, removes, or replaces attributes across all artifacts in an input section. Supported drivers are `obsidian` and `simple-markdown` (for `simple-markdown`, only `--type attr`, i.e. YAML frontmatter, is available; frontmatter comments, quoting, key order, line endings, and a UTF-8 BOM are preserved).
 
 ```bash
 syntagmax edit attrs [OPTIONS]

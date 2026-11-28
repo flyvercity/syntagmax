@@ -4,12 +4,12 @@ source: docs/specs/simple-markdown-edit.md
 generated-at: 2026-11-28T14:00:00Z
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 05: CLI-level tests for edit commands on simple-markdown
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/simple-markdown-edit.md`
 - **Depends on**: `task-02-nbsp-simple-markdown.md`, `task-03-simple-markdown-extractor-edit-fixes.md`, `task-04-edit-gate-and-markers-notice.md`
 - **Blocks**: `task-06-docs-and-changelog.md`

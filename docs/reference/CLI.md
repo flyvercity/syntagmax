@@ -536,7 +536,9 @@ syntagmax edit identification --all ./custom/config.toml
 
 ### `edit attrs`
 
-Add, remove, or replace attributes on artifacts in bulk. Only the Obsidian driver is supported.
+Add, remove, or replace attributes on artifacts in bulk. Supported drivers: `obsidian` and `simple-markdown`. Sections using any other driver are rejected.
+
+For `simple-markdown` sections, attributes are edited in the YAML frontmatter (`--type attr`). `--type field` is rejected because the driver has no inline fields. Frontmatter comments, quote style, key order, line endings (LF or CRLF), a UTF-8 BOM, and the body are preserved.
 
 ```
 syntagmax edit attrs [OPTIONS]
@@ -649,6 +651,7 @@ syntagmax edit markers renumber [OPTIONS] [CONFIG_PATH]
 #### Behaviour
 
 - Only input records using the Obsidian driver with configured `markers` are processed.
+- Targeting a section that uses another driver with `--section` prints a "not applicable" notice and changes nothing.
 - Existing explicit IDs (numeric or non-numeric) are never modified.
 - New IDs are plain integers written into the opening tag: `[COM]` → `[COM 3]`.
 - The original casing of the marker name is preserved: `[com]` → `[com 3]`.

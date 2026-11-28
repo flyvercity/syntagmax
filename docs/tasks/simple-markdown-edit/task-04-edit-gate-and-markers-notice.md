@@ -4,12 +4,12 @@ source: docs/specs/simple-markdown-edit.md
 generated-at: 2026-11-28T14:00:00Z
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 04: Enable simple-markdown in `edit attrs`, reject `--type field`, add the `edit markers` notice
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/simple-markdown-edit.md`
 - **Depends on**: `task-03-simple-markdown-extractor-edit-fixes.md`
 - **Blocks**: `task-05-cli-tests-simple-markdown.md`
@@ -41,3 +41,6 @@ Replace the obsidian-only gate in `manipulate_attributes` with a driver capabili
 
 ## Handoff Notes
 The CLI behaviour (exit codes through `rms`) is verified end-to-end in task 05.
+
+## Implementation Notes
+- `edit markers --all` emits no notice for non-obsidian sections: config validation already rejects `markers` on non-obsidian drivers (`syntagmax.errors.FatalError: ... markers are only supported for the obsidian driver`), so no applicable section is skipped. Only a targeted `--section` prints the notice (then returns).

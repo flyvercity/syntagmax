@@ -394,6 +394,9 @@ msgstr "Идентификатор артефакта обязателен"
 msgid "Non-breaking space (NBSP) detected in requirement at line {line} in {file}"
 msgstr "Обнаружен неразрывный пробел (NBSP) в требовании на строке {line} в {file}"
 
+msgid "Non-breaking space (NBSP) detected in contents of requirement at line {line} in {file}"
+msgstr "Обнаружен неразрывный пробел (NBSP) в содержимом требования на строке {line} в {file}"
+
 msgid "Invalid metadata in YAML at line {line}"
 msgstr "Некорректные метаданные YAML на строке {line}"
 

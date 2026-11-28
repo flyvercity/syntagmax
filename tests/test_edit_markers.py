@@ -918,3 +918,23 @@ class TestRenumberWarningsAndConsoleOutputs:
         captured = capsys.readouterr()
         assert 'Assigned [COM 1]' in captured.out
         assert 'Summary: 1 blocks renumbered across 1 files' in captured.out
+
+
+class TestNonObsidianNotApplicable:
+    _CONFIG = """
+        base = "."
+        [[input]]
+        name = "sm"
+        dir = "docs"
+        driver = "simple-markdown"
+        atype = "REQ"
+    """
+
+    def test_section_targeting_non_obsidian_reports_notice(self, params, tmp_path, capsys):
+        project_dir, config_file = _make_project(tmp_path, self._CONFIG, {'REQ-001.md': '---\nid: REQ-001\n---\nBody.\n'})
+        config = Config(params=params, config_filename=config_file)
+        renumber_markers(config, section='sm')
+        out = ' '.join(capsys.readouterr().out.split())
+        assert 'only applicable to the "obsidian" driver' in out
+        assert 'not found or has no markers' not in out
+        assert (project_dir / 'docs' / 'REQ-001.md').read_text(encoding='utf-8') == '---\nid: REQ-001\n---\nBody.\n'

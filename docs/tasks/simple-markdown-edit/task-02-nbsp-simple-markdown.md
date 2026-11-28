@@ -4,12 +4,12 @@ source: docs/specs/simple-markdown-edit.md
 generated-at: 2026-11-28T14:00:00Z
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 02: NBSP checks in the simple-markdown extractor
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/simple-markdown-edit.md`
 - **Depends on**: `task-01-nbsp-markdown-split.md`
 - **Blocks**: `task-05-cli-tests-simple-markdown.md`, `task-06-docs-and-changelog.md`

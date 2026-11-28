@@ -10,11 +10,18 @@ and this project uses [Calendar Versioning](https://calver.org/) with the scheme
 ### Added
 
 - New `date` attribute type in the metamodel (`attribute due is mandatory date`): values must be ISO-8601 calendar dates (`YYYY-MM-DD`, optionally with time and timezone); invalid values are reported as attribute errors in English and Russian
+- `edit attrs` now works on sections that use the `simple-markdown` driver (`--type attr`); `--type field` is rejected for it with a clear message, and `edit markers renumber --section` reports that sections using other drivers are not applicable
 
 ### Changed
 
+- A non-breaking space (NBSP) in the free-text contents of an artifact is now a warning instead of an error, so the artifact is extracted and attribute operations on it succeed; an NBSP in attributes (YAML, inline fields, or `simple-markdown` frontmatter) is still an error. The warning is available in English and Russian
 - `syntagmax analyze` now exits with code 1 when the report contains errors, so CI pipelines can gate on analysis results (errors suppressed by `--suppress-tracing` and warnings do not count)
 - Generated CI workflows (`ci install analyze`) now upload the report even when analysis fails
+
+### Fixed
+
+- Editing `simple-markdown` files now preserves CRLF line endings and a UTF-8 BOM
+- An NBSP inside the frontmatter of a `simple-markdown` file is reported as an NBSP error instead of malformed YAML
 
 ## [2026.9.23] - 2026-09-23
 
