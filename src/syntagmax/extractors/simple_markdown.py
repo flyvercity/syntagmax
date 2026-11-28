@@ -32,6 +32,17 @@ def _pop_case_insensitive(data: dict, key: str, default):
     return default
 
 
+def _read_raw(filepath: Path) -> tuple[str, bool]:
+    """Read a file without newline translation, stripping a leading UTF-8 BOM.
+
+    Returns (text, had_bom).
+    """
+    text = filepath.read_bytes().decode('utf-8')
+    if text.startswith('\ufeff'):
+        return text[1:], True
+    return text, False
+
+
 class SimpleMarkdownExtractor(Extractor):
     def driver(self) -> str:
         return 'simple-markdown'
@@ -101,6 +112,9 @@ class SimpleMarkdownExtractor(Extractor):
         if yaml_text.endswith('\n'):
             yaml_text = yaml_text[:-1]
 
+        if newline != '\n':
+            yaml_text = yaml_text.replace('\n', newline)
+
         parts = [f'---{newline}', yaml_text, f'{newline}---{newline}']
         if body:
             parts.append(body)
@@ -116,7 +130,7 @@ class SimpleMarkdownExtractor(Extractor):
         per file. The ID is updated in the YAML frontmatter.
         """
         filepath = self._config.base_dir() / loc_file
-        text = filepath.read_text(encoding='utf-8')
+        text, had_bom = _read_raw(filepath)
 
         for artifact, new_id in updates:
             data, body, newline = self._roundtrip_frontmatter(text)
@@ -140,7 +154,8 @@ class SimpleMarkdownExtractor(Extractor):
 
             text = self._serialize_frontmatter(data, body, newline)
 
-        filepath.write_text(text, encoding='utf-8')
+        out = ('\ufeff' + text) if had_bom else text
+        filepath.write_bytes(out.encode('utf-8'))
 
     def update_artifact_attributes(
         self,
@@ -161,7 +176,7 @@ class SimpleMarkdownExtractor(Extractor):
             )
 
         filepath = self._config.base_dir() / loc_file
-        text = filepath.read_text(encoding='utf-8')
+        text, had_bom = _read_raw(filepath)
 
         for artifact, attrs_delta, operation in updates:
             data, body, newline = self._roundtrip_frontmatter(text)
@@ -204,7 +219,7 @@ class SimpleMarkdownExtractor(Extractor):
 
             text = self._serialize_frontmatter(data, body, newline)
 
-        return text
+        return ('\ufeff' + text) if had_bom else text
 
     def extract_blocks_from_file(self, filepath: Path) -> list[Block]:
         text = filepath.read_text(encoding='utf-8-sig')
@@ -212,14 +227,30 @@ class SimpleMarkdownExtractor(Extractor):
         if not text:
             return []
 
+        # NBSP in the raw frontmatter is an error. Checked before YAML parsing so that an NBSP in a
+        # YAML syntax position is reported as NBSP rather than as malformed YAML.
+        fm_match = _FRONTMATTER_RE.match(text)
+        if fm_match and '\xa0' in fm_match.group(1):
+            line = 1 + text[:text.index('\xa0')].count('\n')
+            error = _("Non-breaking space (NBSP) detected in requirement at line {line} in {file}").format(line=line, file=filepath)
+            lg.error(error)
+            return [ErrorBlock(message=error, raw_text=text)]
+
         try:
             frontmatter, body = self._parse_frontmatter(text)
         except yaml.YAMLError as e:
             msg = _("{driver} :: Malformed YAML frontmatter in {file}: {error}").format(driver=self.driver(), file=filepath, error=str(e))
             return [ErrorBlock(message=msg, raw_text=text)]
 
+        has_frontmatter = frontmatter is not None
         if frontmatter is None:
             frontmatter = {}
+
+        # NBSP in the body (contents) is a warning; the artifact is kept.
+        if '\xa0' in body:
+            body_start = fm_match.start(2) if has_frontmatter and fm_match and fm_match.group(2) is not None else 0
+            line = 1 + text[:body_start + body.index('\xa0')].count('\n')
+            lg.warning(_("Non-breaking space (NBSP) detected in contents of requirement at line {line} in {file}").format(line=line, file=filepath))
 
         aid = str(_pop_case_insensitive(frontmatter, 'id', filepath.stem))
         atype = str(_pop_case_insensitive(frontmatter, 'atype', self._record.default_atype))

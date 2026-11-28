@@ -255,6 +255,12 @@ The `simple-markdown` driver implements a one-file-one-artifact model. Each Mark
 | No frontmatter (no `---` fences) | Best-effort extraction: entire file body becomes `contents`, ID derived from filename |
 | Malformed YAML in frontmatter | Extraction error reported for the file |
 | Empty file | Skipped silently |
+| Non-breaking space (NBSP, U+00A0) in the frontmatter | Extraction error reported for the file (also when the NBSP breaks the YAML syntax) |
+| Non-breaking space (NBSP) in the body | Warning; the artifact is still extracted. `--warnings-as-errors` turns it into an error |
+
+### Editing
+
+The `simple-markdown` driver supports `edit attrs` (`--type attr` only) and `edit identification`. IDs and attributes are written to the YAML frontmatter, files are never renamed, and an artifact whose ID came from the filename gets an `id` key when it is renumbered. `edit markers` is not applicable to this driver.
 
 ### Example Configuration
 

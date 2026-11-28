@@ -14,7 +14,7 @@
             <Keywords name="Comment"> 1 2 0# 0</Keywords>
             <Keywords name="Words1">artifact trace from to is via as parent or</Keywords>
             <Keywords name="Words2">attribute id multiple mandatory optional commit timestamp</Keywords>
-            <Keywords name="Words3">string integer boolean reference enum</Keywords>
+            <Keywords name="Words3">string integer date boolean reference enum</Keywords>
             <Keywords name="Words4"></Keywords>
         </KeywordLists>
         <Styles>

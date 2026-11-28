@@ -28,6 +28,7 @@ dependencies = [
     "polars>=1.36.1",
     "pydantic>=2.11.10",
     "python-benedict[parse,yaml,toml]>=0.35.0",
+    "python-dateutil>=2.9.0,<3",
     "pyyaml>=6.0.2",
     "rich>=13.9.4",
     "ruamel.yaml>=0.18.0",
@@ -108,6 +109,7 @@ packages = [
     "rich",
     "ruamel",
     "lark",
+    "dateutil",
 ]
 excludes = ["tkinter", "unittest"]
 

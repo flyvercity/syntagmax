@@ -108,6 +108,8 @@ The `analyze` command is the primary way to process your project. It supports a 
 syntagmax analyze [STEP]
 ```
 
+The command exits with code `1` when the report contains errors (and `0` otherwise), so it can be used to gate CI pipelines.
+
 ### Target Steps
 
 Syntagmax will automatically resolve and execute all dependencies required for the requested step:
@@ -142,6 +144,18 @@ syntagmax --render-tree analyze
 # Print report to stdout
 syntagmax --render-tree analyze --output console
 ```
+
+### JSON Output
+
+Add the global `--json` flag to get machine-readable JSON instead of Markdown (or CSV for `trace`) from `analyze`, `change report` and `trace`:
+
+```bash
+syntagmax --json analyze --output console
+syntagmax --json change report --base HEAD~1 --target HEAD --output console
+syntagmax --json trace --child REQ --parent SYS --output console
+```
+
+In JSON mode stdout carries only the JSON document; status messages go to stderr. JSON Schemas ship with the package. `publish` does not support `--json`. See [docs/reference/json-output.md](docs/reference/json-output.md).
 
 ### Report Configuration
 
@@ -291,7 +305,7 @@ All artifacts renumbered from 1 in sort order.
 
 ### Bulk Attribute Manipulation
 
-The `edit attrs` command adds, removes, or replaces attributes across all artifacts in an input section. Only the Obsidian driver is supported.
+The `edit attrs` command adds, removes, or replaces attributes across all artifacts in an input section. Supported drivers are `obsidian` and `simple-markdown` (for `simple-markdown`, only `--type attr`, i.e. YAML frontmatter, is available; frontmatter comments, quoting, key order, line endings, and a UTF-8 BOM are preserved).
 
 ```bash
 syntagmax edit attrs [OPTIONS]

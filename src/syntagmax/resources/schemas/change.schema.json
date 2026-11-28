@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Syntagmax change report",
+  "type": "object",
+  "required": ["schema_version", "command", "base_revision", "target_revision", "generated_at", "summary", "records"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "command": {"const": "change"},
+    "base_revision": {"type": "string"},
+    "target_revision": {"type": "string"},
+    "generated_at": {"type": "string"},
+    "summary": {"type": "boolean", "description": "True when content is omitted (--summary)"},
+    "records": {"type": "array", "items": {"$ref": "#/$defs/record"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "line_range": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2}]},
+    "field_changes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {"before": {}, "after": {}},
+        "additionalProperties": false
+      }
+    },
+    "image_properties": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["size_bytes", "width", "height"],
+          "properties": {
+            "size_bytes": {"type": "integer"},
+            "width": {"type": ["integer", "null"]},
+            "height": {"type": ["integer", "null"]}
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "artifact_ref": {
+      "type": "object",
+      "required": ["id", "type", "file_path"],
+      "properties": {
+        "id": {"type": "string"},
+        "type": {"type": "string"},
+        "file_path": {"type": "string"},
+        "fields": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "record": {
+      "type": "object",
+      "required": ["record_name", "summary", "file_diffs", "artifacts", "text_fragments", "binary_artifacts", "extraction_errors"],
+      "properties": {
+        "record_name": {"type": "string"},
+        "summary": {
+          "type": "object",
+          "required": [
+            "files_changed", "files_added", "files_removed", "artifacts_added", "artifacts_modified", "artifacts_removed",
+            "text_fragments_modified", "binary_added", "binary_modified", "binary_removed", "extraction_errors"
+          ],
+          "additionalProperties": {"type": "integer"}
+        },
+        "file_diffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "status", "old_path"],
+            "properties": {
+              "path": {"type": "string"},
+              "status": {"enum": ["added", "removed", "modified", "renamed"]},
+              "old_path": {"type": ["string", "null"]}
+            },
+            "additionalProperties": false
+          }
+        },
+        "artifacts": {
+          "type": "object",
+          "required": ["added", "removed", "modified"],
+          "properties": {
+            "added": {"type": "array", "items": {"$ref": "#/$defs/artifact_ref"}},
+            "removed": {"type": "array", "items": {"$ref": "#/$defs/artifact_ref"}},
+            "modified": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "type", "file_path", "content_changed", "changed_fields"],
+                "properties": {
+                  "id": {"type": "string"},
+                  "type": {"type": "string"},
+                  "file_path": {"type": "string"},
+                  "content_changed": {"type": "boolean"},
+                  "changed_fields": {"$ref": "#/$defs/field_changes"},
+                  "before_text": {"type": ["string", "null"]},
+                  "after_text": {"type": ["string", "null"]}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "text_fragments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["status", "file_path", "marker", "old_lines", "new_lines"],
+            "properties": {
+              "status": {"enum": ["added", "removed", "modified", "renamed"]},
+              "file_path": {"type": "string"},
+              "marker": {"type": ["string", "null"]},
+              "old_lines": {"$ref": "#/$defs/line_range"},
+              "new_lines": {"$ref": "#/$defs/line_range"},
+              "old_content": {"type": ["string", "null"]},
+              "new_content": {"type": ["string", "null"]}
+            },
+            "additionalProperties": false
+          }
+        },
+        "binary_artifacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id", "type", "file_path", "status", "binary_changed", "hash_base", "hash_target",
+              "base_properties", "target_properties", "field_changes"
+            ],
+            "properties": {
+              "id": {"type": "string"},
+              "type": {"type": "string"},
+              "file_path": {"type": "string", "description": "Images are referenced by path, never embedded"},
+              "status": {"enum": ["added", "removed", "modified_binary", "modified_metadata"]},
+              "binary_changed": {"type": "boolean"},
+              "hash_base": {"type": ["string", "null"]},
+              "hash_target": {"type": ["string", "null"]},
+              "base_properties": {"$ref": "#/$defs/image_properties"},
+              "target_properties": {"$ref": "#/$defs/image_properties"},
+              "field_changes": {"$ref": "#/$defs/field_changes"}
+            },
+            "additionalProperties": false
+          }
+        },
+        "extraction_errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["file_path", "error_message"],
+            "properties": {
+              "file_path": {"type": "string"},
+              "error_message": {"type": "string"},
+              "fallback_diff": {"type": "string"}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

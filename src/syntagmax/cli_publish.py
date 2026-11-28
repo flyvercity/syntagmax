@@ -10,7 +10,9 @@ from pathlib import Path
 import click
 
 import syntagmax.utils as u
+import syntagmax.json_output as jo
 from syntagmax.config import Params
+from syntagmax.errors import FatalError
 
 
 def _run_pandoc_conversion(md_path: Path, docx: bool, pdf: bool, reference_doc: Path | None = None) -> bool:
@@ -94,6 +96,9 @@ def publish(
     from syntagmax.publish import build_block_tree, render_block_tree
     from syntagmax.blocks import ArtifactBlock, TextBlock
     from syntagmax.plugin import run_block_transforms, run_markdown_transforms, find_plugin_by_name, run_pre_filter
+
+    if jo.is_json(obj):
+        raise FatalError('--json is not supported for publish: the published document is Markdown, not a report.')
 
     if not records and not publish_all:
         u.pprint('[red]Error: Either RECORD names or --all must be specified.[/red]')

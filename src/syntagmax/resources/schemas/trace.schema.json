@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Syntagmax trace matrix",
+  "type": "object",
+  "required": ["schema_version", "command", "direction", "child_type", "parent_type", "attribute_names", "records"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "command": {"const": "trace"},
+    "direction": {"enum": ["forward", "reverse"]},
+    "child_type": {"type": "string"},
+    "parent_type": {"type": "string"},
+    "attribute_names": {"type": "array", "items": {"type": "string"}},
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["record_number", "lead_id", "linked_id", "attributes"],
+        "properties": {
+          "record_number": {"type": "integer", "minimum": 1},
+          "lead_id": {"type": "string"},
+          "linked_id": {"type": "string"},
+          "attributes": {"type": "object", "additionalProperties": {"type": "string"}}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

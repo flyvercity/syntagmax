@@ -192,6 +192,10 @@ When an empty line terminates a block, all consecutive blank lines are consumed 
 
 ---
 
+## Non-Breaking Spaces
+
+A non-breaking space (NBSP, U+00A0) in the artifact attributes (the YAML `attrs` block, inline `[field]` markers and values, or the artifact tags) is an error and the artifact is not extracted. A non-breaking space only in the free-text contents is reported as a warning; the artifact is extracted and attribute operations such as `edit attrs` work on it. `--warnings-as-errors` escalates the warning. The same rule applies to the `simple-markdown` driver (frontmatter versus body).
+
 ## Fragment Markers
 
 Fragment markers tag non-artifact text with named labels for use in publication filtering.

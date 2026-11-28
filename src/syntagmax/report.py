@@ -116,6 +116,34 @@ class Report:
     tasks_summary: dict | None = None
     report_config: 'ReportConfig | None' = None
 
+    def to_dict(self) -> dict:
+        """JSON-ready representation (machine-readable counterpart of `render`)."""
+        from syntagmax.json_output import to_jsonable
+
+        errors = [ReportError.from_any(e) for e in self.errors]
+        return {
+            'error_count': len(errors),
+            'errors': [
+                {
+                    'message': e.message,
+                    'category': e.category,
+                    'input_record': e.input_record,
+                    'artifact_id': e.artifact_id,
+                    'artifact_type': e.artifact_type,
+                    'file_path': e.file_path,
+                    'line_range': list(e.line_range) if e.line_range else None,
+                }
+                for e in errors
+            ],
+            'metrics': to_jsonable(self.metrics),
+            'metrics_by_input': (
+                [{'input': name, 'metrics': to_jsonable(m)} for name, m in self.metrics_by_input] if self.metrics_by_input is not None else None
+            ),
+            'impact': to_jsonable(self.impact),
+            'tasks_summary': to_jsonable(self.tasks_summary),
+            'tree_text': self.tree_text,
+        }
+
     def errors_grouped(self) -> dict[str, list[tuple[str, list['ReportError']]]]:
         """Group errors by input record, then by category.
 
