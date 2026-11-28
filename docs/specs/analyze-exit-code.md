@@ -3,7 +3,7 @@ generated-by: "Plan Spec"
 source: docs/seed/analyze-exit-code.md
 generated-at: 2026-11-28T13:30:00Z
 status: split
-critiqued-revision: 081a1a8
+critiqued-revision: 5cbb6d3
 ---
 
 # Spec: Non-zero Exit Code from `analyze` on Errors
