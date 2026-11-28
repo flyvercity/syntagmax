@@ -101,6 +101,10 @@ Available steps (in dependency order):
 | `--suppress-tracing` | Flag | off | Suppress tracing model errors |
 | `--tasks` | Flag | off | Enable task generation (overrides `tasks_enabled` in config) |
 
+#### Exit status
+
+The report (or console output) and the summary line are produced first. The process then exits with code `1` if the report contains errors, and `0` otherwise. Errors suppressed by `--suppress-tracing` do not count. Warnings do not affect the exit code unless `--warnings-as-errors` is active.
+
 #### Examples
 
 ```bash
@@ -840,7 +844,7 @@ syntagmax ci [--target TARGET] install COMMAND [OPTIONS]
 
 ### `ci install analyze`
 
-Generates and writes a manually-triggered CI configuration to run the project's analysis pipeline and upload the report as an artifact.
+Generates and writes a manually-triggered CI configuration to run the project's analysis pipeline and upload the report as an artifact (the report is uploaded even when `analyze` fails with exit code 1).
 
 ```
 syntagmax ci [--target TARGET] install analyze
@@ -891,7 +895,7 @@ syntagmax ci --target gitlab install publish
 | Code | Condition |
 |------|-----------|
 | 0 | Success |
-| 1 | Fatal error (configuration parse failure, missing required files) |
+| 1 | Fatal error (configuration parse failure, missing required files), or `analyze` finished with errors in the report |
 | 2 | RMS processing error |
 | 3 | Unexpected error |
 

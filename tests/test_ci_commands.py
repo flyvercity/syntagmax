@@ -14,6 +14,7 @@ def test_ci_install_analyze_github(tmp_path: Path):
     assert expected_file.exists()
     content = expected_file.read_text(encoding='utf-8')
     assert 'name: Syntagmax Analyze' in content
+    assert 'if: always()' in content
     assert 'syntagmax analyze' in content
     assert '.syntagmax/outputs/report.md' in content
 
@@ -39,6 +40,7 @@ def test_ci_install_analyze_gitlab(tmp_path: Path):
     assert expected_file.exists()
     content = expected_file.read_text(encoding='utf-8')
     assert 'syntagmax-analyze:' in content
+    assert 'when: always' in content
     assert 'syntagmax analyze' in content
     assert '.syntagmax/outputs/report.md' in content
 

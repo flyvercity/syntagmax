@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Calendar Versioning](https://calver.org/) with the scheme `YYYY.M.D`.
 
+## [Unreleased]
+
+### Changed
+
+- `syntagmax analyze` now exits with code 1 when the report contains errors, so CI pipelines can gate on analysis results (errors suppressed by `--suppress-tracing` and warnings do not count)
+- Generated CI workflows (`ci install analyze`) now upload the report even when analysis fails
+
 ## [2026.9.23] - 2026-09-23
 
 ### Improved

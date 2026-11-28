@@ -201,6 +201,7 @@ jobs:
           syntagmax analyze
 
       - name: Upload Report Artifact
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: syntagmax-report
@@ -229,6 +230,7 @@ syntagmax-analyze:
   script:
     - syntagmax analyze
   artifacts:
+    when: always
     paths:
       - .syntagmax/outputs/report.md
 """

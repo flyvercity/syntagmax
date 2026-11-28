@@ -108,6 +108,8 @@ The `analyze` command is the primary way to process your project. It supports a 
 syntagmax analyze [STEP]
 ```
 
+The command exits with code `1` when the report contains errors (and `0` otherwise), so it can be used to gate CI pipelines.
+
 ### Target Steps
 
 Syntagmax will automatically resolve and execute all dependencies required for the requested step:

@@ -4,12 +4,12 @@ source: docs/specs/analyze-exit-code.md
 generated-at: 2026-11-28T14:00:00+00:00
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 03: Documentation and CI templates
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/analyze-exit-code.md`
 - **Depends on**: `None`
 - **Blocks**: `None`

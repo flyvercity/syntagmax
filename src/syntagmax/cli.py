@@ -83,6 +83,10 @@ def process_result(ctx, result, **kwargs):
     if (kwargs.get('warnings_as_errors') or handler) and warnings:
         raise FatalError(warnings)
 
+    # `analyze` returns its error count; a positive count makes the process fail (CI gating).
+    if isinstance(result, int) and not isinstance(result, bool) and result > 0:
+        ctx.exit(1)
+
 
 @rms.command(help='Initialize a new Syntagmax project')
 @click.pass_context
@@ -126,6 +130,8 @@ def analyze(obj: Params, allow_dirty_worktree: bool, suppress_tracing: bool, tas
             summary += f', {error_count} error(s) found'
         color = 'yellow' if error_count else 'green'
         u.pprint(f'[{color}]{summary}[/{color}]')
+
+    return error_count
 
 
 rms.add_command(publish)
