@@ -89,4 +89,4 @@ Resolving these before task splitting will prevent validation surprises, broken 
 
 **Remediation (Autoflow `--auto`):** only 🎯 Must-Address findings (P1, E1, E2, X1) were applied to the spec. 💡 Recommendations (P2, E3, E4) and 🤔 Question (P3) are retained for human review.
 
-Note: the report's assertion that `'2026-11-28 12:30'` is rejected is not applicable; `isoparse` accepts a space separator, and the spec was corrected accordingly.
+Note: the original spec's risk note claimed `isoparse` rejects `'2026-11-28 12:30'`; it accepts a space separator, and the spec was corrected accordingly.
