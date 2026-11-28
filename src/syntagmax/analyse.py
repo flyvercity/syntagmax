@@ -4,7 +4,11 @@
 # Created: 2025-04-07
 # Description: Analyse a tree of artifacts.
 
+import datetime
 import logging as lg
+import re
+
+from dateutil.parser import isoparse
 
 from syntagmax.artifact import ArtifactMap, Artifact
 from syntagmax.config import Config
@@ -17,6 +21,9 @@ from syntagmax.report import ReportError, CAT_SCHEMA, CAT_ATTRIBUTE, CAT_REFEREN
 _DEFAULT_BOOL_TRUTHY = {'true', 'yes', '1'}
 _DEFAULT_BOOL_FALSY = {'false', 'no', '0'}
 _DEFAULT_BOOL_ALLOWED = _DEFAULT_BOOL_TRUTHY | _DEFAULT_BOOL_FALSY
+
+# A `date` string must start with an extended-form calendar date; isoparse then validates the whole value.
+_DATE_PREFIX = re.compile(r'^\d{4}-\d{2}-\d{2}')
 
 
 class ArtifactValidator:
@@ -262,6 +269,26 @@ class ArtifactValidator:
                         CAT_ATTRIBUTE,
                     )
                 )
+
+        elif expected_type == 'date':
+            # bool/int/float are not datetime.date instances; datetime is a date subclass
+            if isinstance(val, datetime.date):
+                return
+
+            if isinstance(val, str) and _DATE_PREFIX.match(val):
+                try:
+                    isoparse(val)
+                    return
+                except (ValueError, OverflowError):
+                    pass
+
+            self.errors.append(
+                self._make_error(
+                    artifact,
+                    _("Attribute '{attr_name}' value '{val}' is not a valid date").format(attr_name=attr_name, val=val),
+                    CAT_ATTRIBUTE,
+                )
+            )
 
         elif expected_type == 'reference':
             if not isinstance(val, str):

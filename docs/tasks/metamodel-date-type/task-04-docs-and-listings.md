@@ -4,12 +4,12 @@ source: docs/specs/metamodel-date-type.md
 generated-at: 2026-11-28T14:00:00Z
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 04: Document `date` and update type listings
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/metamodel-date-type.md`
 - **Depends on**: `None`
 - **Blocks**: `None`
