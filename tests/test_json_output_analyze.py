@@ -86,3 +86,12 @@ def test_warnings_as_errors_with_json(tmp_path: Path):
     project = make_project(tmp_path, ref=None)
     result = _run(project, tmp_path, global_args=('--json', '--warnings-as-errors'))
     assert result.exit_code == 0, result.output
+
+
+def test_impact_step_and_render_tree_validate(tmp_path: Path):
+    project = make_project(tmp_path, ref=None)
+    result = _run(project, tmp_path, '--output', 'console', 'impact', global_args=('--json', '--render-tree', '--log', 'silent'))
+    assert result.exit_code == 0, result.output
+    doc = json.loads(result.stdout)
+    validate(doc, 'analyze')
+    assert isinstance(doc['impact'], dict)
