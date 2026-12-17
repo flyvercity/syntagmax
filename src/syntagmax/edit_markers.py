@@ -85,6 +85,13 @@ class _UnmarkedBlock:
     block: TextBlock
 
 
+def _report_not_applicable(record) -> None:
+    pprint(
+        f'[yellow]Section "{record.name}" uses driver "{record.driver}"; '
+        'marker renumbering is only applicable to the "obsidian" driver, skipping.[/yellow]'
+    )
+
+
 def renumber_markers(
     config: Config,
     section: str | None = None,
@@ -102,9 +109,15 @@ def renumber_markers(
     # Select target records
     target_records = []
     for record in config.input_records():
-        if not record.markers:
-            continue
         if record.driver != 'obsidian':
+            # Report (rather than silently skip) a targeted section that cannot be processed.
+            # `markers` are rejected by config validation for non-obsidian drivers, so with
+            # `--all` there is nothing applicable to report for such sections.
+            if section and record.name == section:
+                _report_not_applicable(record)
+                return
+            continue
+        if not record.markers:
             continue
         if section and record.name != section:
             continue

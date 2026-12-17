@@ -37,6 +37,9 @@ def trace(
     from syntagmax.trace import build_trace_matrix, render_trace_csv
     from syntagmax.plugin import find_plugin_by_name, run_trace_export
 
+    from syntagmax import json_output as jo
+
+    json_mode = jo.is_json(obj)
     config = u.load_config_or_exit(obj, config_file)
     errors: list[str] = []
 
@@ -77,18 +80,26 @@ def trace(
             plugin = find_plugin_by_name(config.plugins(), plugin_name)
             run_trace_export(plugin, matrix, config)
             u.pprint(f'[green]Trace export completed via plugin "{plugin_name}"[/green]')
+        if json_mode:
+            u.pprint('[yellow]Note: --json does not apply to trace plugins.[/yellow]')
     else:
         # Generate dynamic default filename if not specified
         if output is None:
             from datetime import date
             date_suffix = date.today().strftime('%Y-%m-%d')
-            ext = '.tsv' if (delimiter and '\t' in delimiter.replace('\\t', '\t')) else '.csv'
+            ext = '.json' if json_mode else ('.tsv' if (delimiter and '\t' in delimiter.replace('\\t', '\t')) else '.csv')
             # In forward mode: child→parent; in reverse mode: parent→child
             if forward:
                 from_type, to_type = child.lower(), parent.lower()
             else:
                 from_type, to_type = parent.lower(), child.lower()
             output = str(config.output_dir() / 'trace' / f'trace-{from_type}-{to_type}-{date_suffix}{ext}')
+
+        if json_mode:
+            jo.emit(jo.envelope('trace', **matrix.to_dict()), output)
+            if output != 'console':
+                u.pprint(f'[green]Trace matrix written to {output} ({len(matrix.records)} records)[/green]')
+            return
 
         # Determine delimiter
         if delimiter is not None:
@@ -201,6 +212,7 @@ jobs:
           syntagmax analyze
 
       - name: Upload Report Artifact
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: syntagmax-report
@@ -229,6 +241,7 @@ syntagmax-analyze:
   script:
     - syntagmax analyze
   artifacts:
+    when: always
     paths:
       - .syntagmax/outputs/report.md
 """

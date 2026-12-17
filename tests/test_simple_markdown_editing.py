@@ -329,3 +329,88 @@ class TestUpdateArtifactAttributes:
         assert '**bold**' in result
         assert '- item 1' in result
         assert '- item 2' in result
+
+
+# --- CRLF and BOM preservation ---
+
+_CRLF_SRC = (
+    '---\r\n'
+    '# a comment\r\n'
+    "title: 'Quoted title'\r\n"
+    'id: REQ-001\r\n'
+    '---\r\n'
+    'Body line 1.\r\nBody line 2.\r\n'
+)
+
+
+def _bare_lf(data: bytes) -> bool:
+    import re
+
+    return re.search(rb'(?<!\r)\n', data) is not None
+
+
+class TestCrlfAndBomPreservation:
+    def _artifact(self, config, input_record, filepath):
+        extractor = SimpleMarkdownExtractor(config, input_record)
+        blocks = extractor.extract_blocks_from_file(filepath)
+        return extractor, blocks[0].artifact, config.derive_path(filepath)
+
+    def test_update_attributes_crlf(self, config, input_record, tmp_path):
+        filepath = tmp_path / 'req.md'
+        filepath.write_bytes(_CRLF_SRC.encode('utf-8'))
+        extractor, artifact, loc = self._artifact(config, input_record, filepath)
+
+        out = extractor.update_artifact_attributes(loc, [(artifact, {'status': 'TBD'}, 'add')], 'attr')
+
+        assert not _bare_lf(out.encode('utf-8'))
+        assert '# a comment' in out
+        assert "title: 'Quoted title'" in out
+        assert 'Body line 1.\r\nBody line 2.\r\n' in out
+        assert 'status: TBD' in out
+
+    def test_update_artifacts_crlf(self, config, input_record, tmp_path):
+        filepath = tmp_path / 'req.md'
+        filepath.write_bytes(_CRLF_SRC.encode('utf-8'))
+        extractor, artifact, loc = self._artifact(config, input_record, filepath)
+
+        extractor.update_artifacts(loc, [(artifact, 'REQ-009')])
+
+        data = filepath.read_bytes()
+        assert not _bare_lf(data)
+        assert b'REQ-009' in data
+        assert b'# a comment' in data
+        assert b'Body line 1.\r\nBody line 2.\r\n' in data
+
+    def test_update_attributes_bom(self, config, input_record, tmp_path):
+        filepath = tmp_path / 'req.md'
+        filepath.write_bytes(b'\xef\xbb\xbf' + b'---\nid: REQ-001\n---\nBody.\n')
+        extractor, artifact, loc = self._artifact(config, input_record, filepath)
+
+        out = extractor.update_artifact_attributes(loc, [(artifact, {'status': 'TBD'}, 'add')], 'attr')
+
+        assert out.startswith('\ufeff---')
+        assert out.count('---') == 2
+        assert 'status: TBD' in out
+
+    def test_update_artifacts_bom_crlf(self, config, input_record, tmp_path):
+        filepath = tmp_path / 'req.md'
+        filepath.write_bytes(b'\xef\xbb\xbf' + _CRLF_SRC.encode('utf-8'))
+        extractor, artifact, loc = self._artifact(config, input_record, filepath)
+
+        extractor.update_artifacts(loc, [(artifact, 'REQ-009')])
+
+        data = filepath.read_bytes()
+        assert data.startswith(b'\xef\xbb\xbf---')
+        assert data.count(b'\xef\xbb\xbf') == 1
+        assert not _bare_lf(data)
+
+    def test_lf_file_stays_lf_and_body_identical(self, config, input_record, tmp_path):
+        filepath = tmp_path / 'req.md'
+        body = '# H\n\nText.\n'
+        filepath.write_text(f'---\nid: REQ-001\n---\n{body}', encoding='utf-8', newline='')
+        extractor, artifact, loc = self._artifact(config, input_record, filepath)
+
+        out = extractor.update_artifact_attributes(loc, [(artifact, {'status': 'TBD'}, 'add')], 'attr')
+
+        assert '\r' not in out
+        assert out.endswith(body)

@@ -466,11 +466,18 @@ class MarkdownExtractor(MarkerSplitterMixin, ElementFilterMixin, Extractor):
             yaml_info = req.get('req.yaml')
             yaml_text = yaml_info.get('text') if yaml_info else None
 
-            # NBSP detection
+            # NBSP detection: NBSP outside the contents (tags, inline fields, YAML) is an error;
+            # NBSP only in the contents is a warning and the artifact is kept.
             if '\xa0' in segment:
-                error = _("Non-breaking space (NBSP) detected in requirement at line {line} in {file}").format(line=start_line, file=filepath)
-                lg.error(error)
-                return ErrorBlock(message=error, raw_text=segment)
+                if contents and contents in segment:
+                    non_contents = segment.replace(contents, '', 1)
+                else:
+                    non_contents = segment
+                if '\xa0' in non_contents:
+                    error = _("Non-breaking space (NBSP) detected in requirement at line {line} in {file}").format(line=start_line, file=filepath)
+                    lg.error(error)
+                    return ErrorBlock(message=error, raw_text=segment)
+                lg.warning(_("Non-breaking space (NBSP) detected in contents of requirement at line {line} in {file}").format(line=start_line, file=filepath))
 
             if not yaml_text:
                 yaml_dict = benedict({'attrs': {}})

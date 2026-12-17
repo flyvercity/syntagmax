@@ -16,6 +16,10 @@ from syntagmax.extract import EXTRACTORS, extract
 from syntagmax.utils import pprint
 
 
+# Drivers whose extractors implement update_artifact_attributes.
+_ATTR_EDIT_DRIVERS = ('obsidian', 'simple-markdown')
+
+
 def load_csv_mapping(csv_path: Path, id_column: str, value_column: str, delimiter: str = ',') -> dict[str, str]:
     """Load a CSV file and build an ID-to-value mapping.
 
@@ -129,8 +133,16 @@ def manipulate_attributes(
     if target_record is None:
         raise FatalError(f'Input section "{section}" not found in configuration')
 
-    if target_record.driver != 'obsidian':
-        raise FatalError(f'Section "{section}" uses driver "{target_record.driver}". Only the "obsidian" driver is supported for attribute manipulation.')
+    if target_record.driver not in _ATTR_EDIT_DRIVERS:
+        raise FatalError(
+            f'Section "{section}" uses driver "{target_record.driver}". '
+            'Only the "obsidian" and "simple-markdown" drivers are supported for attribute manipulation.'
+        )
+
+    if target_record.driver == 'simple-markdown' and target_type == 'field':
+        raise FatalError(
+            f'Section "{section}" uses driver "simple-markdown", which has no inline fields. Use --type attr.'
+        )
 
     # Resolve attribute names to manipulate
     attr_names: list[str]
@@ -204,6 +216,13 @@ def manipulate_attributes(
                 if operation == 'add' and _artifact_has_attr(artifact, attr_name, target_type):
                     if dry_run:
                         pprint(f"[dim]DRY-RUN: {artifact.aid} already has {target_type} '{attr_name}', skipping (operation: add)[/dim]")
+                    skipped_count += 1
+                    continue
+
+                # Nothing to delete: do not count as modified
+                if operation == 'del' and not _artifact_has_attr(artifact, attr_name, target_type):
+                    if dry_run:
+                        pprint(f"[dim]DRY-RUN: {artifact.aid} has no {target_type} '{attr_name}', skipping (operation: del)[/dim]")
                     skipped_count += 1
                     continue
 

@@ -36,6 +36,7 @@ Python-style comments (`# ...`) are supported.
 **Types:**
 - `string`: Any text.
 - `integer`: A whole number.
+- `date`: An ISO-8601 calendar date in extended form, optionally with a time and timezone, e.g. `2026-11-28`, `2026-11-28T12:30:00` or `2026-11-28T12:30:00+03:00` (a space may replace `T`). The value must start with `YYYY-MM-DD`; other ISO-8601 variants (`2026`, `20261128`, `2026-11`, `2026-W48`, `2026-332`) and non-ISO formats (`28/11/2026`, `May`, `12:30`) are rejected, and surrounding whitespace is not trimmed. Validation only: dates cannot be compared or used in conditions. Example: `attribute due is optional date`.
 - `boolean`: `true` or `false`.
   - **Custom Values**: You can define custom truthy and falsy values: `boolean [true: "yes", "on", false: "no", "off"]`. If custom values are defined, validation becomes exhaustive (standard `true`/`false` will be rejected unless explicitly included). Comparison is case-insensitive.
 - `reference [to parent]`: A reference to another artifact (e.g., `SRS-001`). The optional `to parent` modifier marks the attribute as a parent indicator, used for building the artifact hierarchy. 

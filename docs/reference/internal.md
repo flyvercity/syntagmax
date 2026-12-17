@@ -467,6 +467,7 @@ classDiagram
 |------|------------------|-------|
 | `string` | `string` | — |
 | `integer` | `integer` | — |
+| `date` | `date` | ISO-8601 via `dateutil.parser.isoparse`; `YYYY-MM-DD` prefix required |
 | `boolean` | `boolean` | Custom true/false values supported |
 | `enum [...]` | `enum` | `allowed_values` list in type_info |
 | `multiple enum [...]` | `enum` | `multiple = True` |

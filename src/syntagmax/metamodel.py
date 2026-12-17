@@ -123,6 +123,9 @@ class DSLTransformer(Transformer):
     def type_integer(self, _):
         return {'type': 'integer'}
 
+    def type_date(self, _):
+        return {'type': 'date'}
+
     def type_boolean(self, children):
         if children and children[0] is not None:
             return {'type': 'boolean', 'custom_values': children[0]}

@@ -18,6 +18,7 @@ class Params(TypedDict):
     no_git: bool
     allow_dirty_worktree: bool
     language: str
+    json_output: NotRequired[bool]
 
     suppress_tracing: bool
     tasks: bool

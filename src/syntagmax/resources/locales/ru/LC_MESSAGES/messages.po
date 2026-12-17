@@ -312,6 +312,9 @@ msgstr "Значение '{val}' атрибута '{attr_name}' не может 
 msgid "Attribute '{attr_name}' value '{val}' is not a valid boolean ({expected})"
 msgstr "Значение '{val}' атрибута '{attr_name}' не является допустимым булевым ({expected})"
 
+msgid "Attribute '{attr_name}' value '{val}' is not a valid date"
+msgstr "Значение '{val}' атрибута '{attr_name}' не является допустимой датой"
+
 msgid "Attribute '{attr_name}' value '{val}' is invalid. Allowed values: {allowed}"
 msgstr "Значение '{val}' атрибута '{attr_name}' недопустимо. Допустимые значения: {allowed}"
 
@@ -390,6 +393,9 @@ msgstr "Идентификатор артефакта обязателен"
 #. Error messages - extractors/markdown.py
 msgid "Non-breaking space (NBSP) detected in requirement at line {line} in {file}"
 msgstr "Обнаружен неразрывный пробел (NBSP) в требовании на строке {line} в {file}"
+
+msgid "Non-breaking space (NBSP) detected in contents of requirement at line {line} in {file}"
+msgstr "Обнаружен неразрывный пробел (NBSP) в содержимом требования на строке {line} в {file}"
 
 msgid "Invalid metadata in YAML at line {line}"
 msgstr "Некорректные метаданные YAML на строке {line}"
