@@ -20,6 +20,7 @@ Syntagmax is a command-line requirements-management and traceability system that
 - **Traceability** — export full traceability matrices as CSV/TSV, and verify coverage with forward, reverse, and flat modes.
 - **Task Generation** — automatically create verification tasks from impact analysis, so review work is tracked without manual bookkeeping.
 - **AI Agent Verification** — integrate local AI agents (Kiro, Claude, Copilot, and more than ten others) for impact-task verification, automated artifact amendments, and ad-hoc commands.
+- **CI & Machine-Readable Output** — `analyze` fails the build when it finds errors, and a global `--json` flag emits schema-validated JSON for analysis, traceability and change reports.
 
 ## How it works
 

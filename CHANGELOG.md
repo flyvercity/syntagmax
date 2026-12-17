@@ -7,23 +7,25 @@ and this project uses [Calendar Versioning](https://calver.org/) with the scheme
 
 ## [Unreleased]
 
+## [2026.12.17] - 2026-12-17
+
 ### Added
 
-- Global `--json` flag: `analyze`, `change report` (including `--summary` and `--single`) and `trace` emit machine-readable JSON (`schema_version`, `command`, snake_case keys) instead of Markdown/CSV, with JSON Schemas shipped in the package and documented in `docs/reference/json-output.md`. In JSON mode status messages and logs go to stderr so `--output console` prints a single JSON document; `publish --json` is rejected with an error and other commands ignore the flag. Exit codes (including `analyze` exiting with 1 on errors) are unchanged
-- New `date` attribute type in the metamodel (`attribute due is mandatory date`): values must be ISO-8601 calendar dates (`YYYY-MM-DD`, optionally with time and timezone); invalid values are reported as attribute errors in English and Russian
-- `edit attrs` now works on sections that use the `simple-markdown` driver (`--type attr`); `--type field` is rejected for it with a clear message, and `edit markers renumber --section` reports that sections using other drivers are not applicable
+- Machine-readable output: the global `--json` flag makes `analyze`, `change report` (including `--summary` and `--single`) and `trace` produce JSON instead of Markdown/CSV, with JSON Schemas included and documented in `docs/reference/json-output.md`. With `--output console`, stdout carries a single JSON document and status messages go to stderr. `publish --json` is rejected with a clear error
+- New `date` attribute type in the metamodel (`attribute due is mandatory date`): values must be ISO-8601 dates (`YYYY-MM-DD`, optionally with time and timezone); invalid values are reported as attribute errors in English and Russian
+- `edit attrs` now works on `simple-markdown` sections; `edit markers renumber --section` reports that sections using other drivers are not applicable
 
 ### Changed
 
-- A non-breaking space (NBSP) in the free-text contents of an artifact is now a warning instead of an error, so the artifact is extracted and attribute operations on it succeed; an NBSP in attributes (YAML, inline fields, or `simple-markdown` frontmatter) is still an error. The warning is available in English and Russian
-- `syntagmax analyze` now exits with code 1 when the report contains errors, so CI pipelines can gate on analysis results (errors suppressed by `--suppress-tracing` and warnings do not count)
+- `syntagmax analyze` now exits with code 1 when the report contains errors, so CI pipelines can gate on analysis results. Warnings and errors suppressed by `--suppress-tracing` do not count. **Existing CI jobs that tolerated analysis errors will now fail**
+- A non-breaking space (NBSP) in the free-text contents of an artifact is now a warning instead of an error, so attribute operations on the artifact succeed; an NBSP in attributes is still an error
 - Generated CI workflows (`ci install analyze`) now upload the report even when analysis fails
 
 ### Fixed
 
-- An unquoted impossible calendar date in `simple-markdown` frontmatter (e.g. `due: 2026-02-30`) is now reported as a malformed-frontmatter extraction error instead of crashing the run with a traceback
-- `edit attrs -o del` no longer counts artifacts that do not have the attribute as modified; they are reported as skipped
-- `change report --json` now always emits one record per input record (all counters zero when nothing changed) instead of sometimes emitting `"records": []`
+- A malformed or impossible date in `simple-markdown` frontmatter (e.g. `due: 2026-02-30`) is now reported as an extraction error instead of crashing the run
+- `edit attrs -o del` no longer counts artifacts that lack the attribute as modified; they are reported as skipped
+- `change report --json` always emits one record per input record, with zero counters when nothing changed
 - Editing `simple-markdown` files now preserves CRLF line endings and a UTF-8 BOM
 - An NBSP inside the frontmatter of a `simple-markdown` file is reported as an NBSP error instead of malformed YAML
 
