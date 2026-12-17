@@ -216,8 +216,15 @@ def change_report(
         if files_by_record:
             record_names |= set(files_by_record.keys())
 
-        if not record_names:
+        no_changes = not record_names
+        if json_mode:
+            # JSON mode is uniform: always one record per input record (zero counters when unchanged)
+            record_names |= {r.name for r in config.input_records()}
+
+        if no_changes:
             u.pprint('[yellow]No changes detected between the specified revisions.[/yellow]')
+
+        if not record_names:
             if json_mode:
                 doc = change_document([], base, target, generated_at, summary)
                 if output_path == 'console':

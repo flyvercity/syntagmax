@@ -167,7 +167,7 @@ def test_summary_omits_content(tmp_path: Path):
     assert 'Original' not in result.stdout and 'before_text' not in result.stdout
 
 
-def test_no_changes_emits_empty_records(tmp_path: Path):
+def test_no_changes_emits_zero_counter_records(tmp_path: Path):
     repo = _multi_record_repo(tmp_path)
     # A commit touching only a file outside every input record: the reports have nothing to show.
     (tmp_path / 'unrelated.txt').write_text('x', encoding='utf-8')
@@ -179,15 +179,17 @@ def test_no_changes_emits_empty_records(tmp_path: Path):
     assert result.exit_code == 0, result.output
     doc = json.loads(result.stdout)
     validate(doc, 'change')
-    assert doc['records'] == []
+    assert sorted(r['record_name'] for r in doc['records']) == ['one', 'two']
     assert 'No changes detected' in result.stderr
     assert 'No changes detected' not in result.stdout
 
     out = tmp_path / 'nc'
     result = _run(repo, '--output', str(out))
     assert result.exit_code == 0, result.output
-    files = list(out.glob('change-*.json'))
-    assert len(files) == 1 and load(files[0])['records'] == []
+    files = list(out.glob('change-*.json')) or list(out.glob('*.json'))
+    assert len(files) == 2
+    for f in files:
+        validate(load(f), 'change')
 
 
 def test_markdown_default_unchanged(tmp_path: Path):

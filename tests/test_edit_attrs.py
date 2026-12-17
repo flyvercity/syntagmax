@@ -483,6 +483,24 @@ class TestManipulateAttributes:
         content = files['REQ-001.md'].read_text(encoding='utf-8')
         assert 'status' not in content
 
+    def test_del_missing_attribute_is_skipped(self, params, tmp_path, capsys):
+        """Deleting an attribute the artifact lacks is not counted as modified and leaves the file untouched."""
+        config, files = _make_obsidian_project(params, tmp_path, {'REQ-002.md': self.REQ_NO_STATUS})
+        before = files['REQ-002.md'].read_bytes()
+        manipulate_attributes(
+            config=config,
+            section='requirements',
+            operation='del',
+            target_type='attr',
+            name='status',
+            value=None,
+            csv_mapping=None,
+            dry_run=False,
+        )
+        assert files['REQ-002.md'].read_bytes() == before
+        out = capsys.readouterr().out
+        assert '0 artifacts modified, 1 skipped' in out
+
     def test_replace_updates_existing(self, params, tmp_path):
         """Test replacing an existing attribute value."""
         config, files = _make_obsidian_project(params, tmp_path, {'REQ-001.md': self.REQ_WITH_STATUS})

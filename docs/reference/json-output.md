@@ -30,7 +30,7 @@ syntagmax --json trace --child REQ --parent SYS --output console
 | `change report` | one `<record>-<base>-to-<target>-<date>[-summary].json` per input record in `<output_path>/change/` | a **directory** (as in Markdown mode) | one JSON document with all records |
 | `change report --single` | `change-<base>-to-<target>-<date>[-summary].json` in the output directory | the file path as given | one JSON document with all records |
 
-When there are no changes, `change report --json` still writes a valid document with `"records": []` (the "No changes detected" warning goes to stderr).
+`change report --json` always emits one entry in `records` per input record, with all counters at zero when nothing changed. `"records": []` appears only when the project has no input records.
 
 When `[trace] plugins` are configured, the plugins take over exactly as without `--json`; a note on stderr states that `--json` does not apply to plugins.
 

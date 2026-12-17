@@ -21,6 +21,9 @@ and this project uses [Calendar Versioning](https://calver.org/) with the scheme
 
 ### Fixed
 
+- An unquoted impossible calendar date in `simple-markdown` frontmatter (e.g. `due: 2026-02-30`) is now reported as a malformed-frontmatter extraction error instead of crashing the run with a traceback
+- `edit attrs -o del` no longer counts artifacts that do not have the attribute as modified; they are reported as skipped
+- `change report --json` now always emits one record per input record (all counters zero when nothing changed) instead of sometimes emitting `"records": []`
 - Editing `simple-markdown` files now preserves CRLF line endings and a UTF-8 BOM
 - An NBSP inside the frontmatter of a `simple-markdown` file is reported as an NBSP error instead of malformed YAML
 

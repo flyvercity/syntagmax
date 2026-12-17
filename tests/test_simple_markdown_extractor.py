@@ -125,6 +125,18 @@ def test_malformed_yaml(config, input_record, tmp_path):
     assert isinstance(blocks[0], ErrorBlock)
 
 
+def test_impossible_date_in_frontmatter_is_error_block(config, input_record, tmp_path):
+    """An unquoted impossible date must yield an ErrorBlock, not crash with ValueError."""
+    filepath = tmp_path / 'baddate.md'
+    filepath.write_text("---\nid: T-1\ndue: 2026-02-30\n---\nBody.\n", encoding='utf-8')
+
+    extractor = SimpleMarkdownExtractor(config, input_record)
+    blocks = extractor.extract_blocks_from_file(filepath)
+
+    assert len(blocks) == 1
+    assert isinstance(blocks[0], ErrorBlock)
+
+
 def test_atype_override(config, input_record, tmp_path):
     """Frontmatter with atype: SPEC, verify artifact.atype == 'SPEC'."""
     filepath = tmp_path / 'spec.md'

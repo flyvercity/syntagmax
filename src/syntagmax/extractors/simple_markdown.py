@@ -238,7 +238,7 @@ class SimpleMarkdownExtractor(Extractor):
 
         try:
             frontmatter, body = self._parse_frontmatter(text)
-        except yaml.YAMLError as e:
+        except (yaml.YAMLError, ValueError) as e:  # ValueError: impossible dates such as 2026-02-30
             msg = _("{driver} :: Malformed YAML frontmatter in {file}: {error}").format(driver=self.driver(), file=filepath, error=str(e))
             return [ErrorBlock(message=msg, raw_text=text)]
 

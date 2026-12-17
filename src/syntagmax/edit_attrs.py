@@ -219,6 +219,13 @@ def manipulate_attributes(
                     skipped_count += 1
                     continue
 
+                # Nothing to delete: do not count as modified
+                if operation == 'del' and not _artifact_has_attr(artifact, attr_name, target_type):
+                    if dry_run:
+                        pprint(f"[dim]DRY-RUN: {artifact.aid} has no {target_type} '{attr_name}', skipping (operation: del)[/dim]")
+                    skipped_count += 1
+                    continue
+
                 if dry_run:
                     op_desc = {'add': 'add', 'del': 'remove', 'replace': 'replace'}[operation]
                     val_desc = f" = '{resolved_value}'" if resolved_value is not None else ''
