@@ -73,7 +73,7 @@ Announce in the Syntagmax Telegram channel with `telegram-cli`, using `scartill_
 - Chat ID: `-1003885586202` (the "Syntagmax" channel).
 - Token: the `TELEGRAM_BOT_TOKEN` environment variable (scartill_bot). Never echo the token.
 - Use `--format no` (plain text). Telegram legacy Markdown often fails on special characters.
-- Show the draft to the user and send it only after approval.
+- The user has pre-approved announcements: send the draft without asking for approval, and show the sent text in the final report.
 - Set UTF-8 console encoding before piping, so emoji and bullets survive:
 
 ```powershell
@@ -93,7 +93,7 @@ Write for users, not developers: lead with benefits, keep each bullet to one lin
 ```
 🚀 Syntagmax <version> is released
 
-Upgrade: pip install -U syntagmax
+Upgrade: uv tool install -U syntagmax
 
 ✨ New
 • <Feature>: <what it gives the user>
