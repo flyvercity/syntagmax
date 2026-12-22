@@ -7,6 +7,13 @@ and this project uses [Calendar Versioning](https://calver.org/) with the scheme
 
 ## [Unreleased]
 
+## [2026.12.22] - 2026-12-22
+
+### Fixed
+
+- `syntagmax init` now produces a project that `syntagmax analyze` accepts: the generated metamodel uses the `id is ...` rule and the template artifact type matches the generated input
+- `syntagmax init` now creates the `REQ/` input folder with one example artifact (`REQ-001.md`) when it is empty or missing
+
 ## [2026.12.17] - 2026-12-17
 
 ### Added
