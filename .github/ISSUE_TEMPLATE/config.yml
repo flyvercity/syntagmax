@@ -1,1 +1,11 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Questions and help
+    url: https://github.com/flyvercity/syntagmax/discussions/categories/q-a
+    about: Ask how to use Syntagmax and get help from the community.
+  - name: Ideas and feature discussions
+    url: https://github.com/flyvercity/syntagmax/discussions/categories/ideas
+    about: Discuss an idea before opening a feature request.
+  - name: Report a security vulnerability
+    url: https://github.com/flyvercity/syntagmax/security/advisories/new
+    about: Please report vulnerabilities privately, not in a public issue.
