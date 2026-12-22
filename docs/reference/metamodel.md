@@ -8,7 +8,7 @@ Syntagmax allows defining a custom metamodel for artifacts and their attributes 
 
 ```model
 artifact REQ:
-    attribute id is mandatory string
+    id is string
     attribute contents is mandatory string
     attribute parent is optional reference to parent
     attribute status is mandatory enum [draft, active, retired]
@@ -16,7 +16,7 @@ artifact REQ:
     attribute priority is mandatory integer
 ```
 
-The attributes `id` and `contents` are always mandatory for all artifacts, but the type is flexible.
+The attributes `id` and `contents` are always mandatory for all artifacts, but the type is flexible. The `id` attribute must be declared with the dedicated `id is ...` rule; `attribute id is ...` is rejected.
 
 ## Syntax Reference
 

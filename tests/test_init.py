@@ -50,3 +50,20 @@ def test_init_project(tmp_path):
     with open(metamodel_file, 'r', encoding='utf-8') as f:
         content = f.read()
         assert content == METAMODEL_CONTENT
+
+
+def test_init_then_analyze(tmp_path):
+    import git
+    from click.testing import CliRunner
+    from syntagmax.cli import rms
+
+    git.Repo.init(tmp_path)
+    runner = CliRunner()
+
+    result = runner.invoke(rms, ['--cwd', str(tmp_path), 'init'])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / 'REQ').is_dir()
+    assert any((tmp_path / 'REQ').iterdir())
+
+    result = runner.invoke(rms, ['--cwd', str(tmp_path), 'analyze', '--output', 'console', '--allow-dirty-worktree'])
+    assert result.exit_code == 0, result.output

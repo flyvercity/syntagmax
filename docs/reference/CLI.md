@@ -59,6 +59,8 @@ Creates a `.syntagmax/` directory containing:
 - `config.toml` — template configuration file
 - `project.syntagmax` — basic metamodel definition
 
+It also creates the `REQ/` input directory with one example artifact (`REQ-001.md`) if the directory is empty or missing, so `syntagmax analyze` succeeds right after `init`.
+
 **No additional options or arguments.**
 
 #### Example

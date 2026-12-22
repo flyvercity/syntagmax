@@ -109,9 +109,18 @@ def generate_toml() -> str:
     return '\n'.join(toml_str)
 
 
-METAMODEL_CONTENT = """artifact SYS:
-    attribute id is mandatory string
+METAMODEL_CONTENT = """artifact REQ:
+    id is string
     attribute contents is mandatory string
+"""
+
+EXAMPLE_ARTIFACT_FILENAME = 'REQ-001.md'
+
+EXAMPLE_ARTIFACT_CONTENT = """# REQ-001: Example
+
+[REQ]
+This is an example requirement. Replace it with your own.
+[id] REQ-001
 """
 
 
@@ -133,3 +142,9 @@ def init_project(cwd: str | None = None) -> None:
     gitignore_file = syntagmax_dir / '.gitignore'
     with open(gitignore_file, 'w', encoding='utf-8') as f:
         f.write('reports/\n')
+
+    req_dir = base_dir / 'REQ'
+    req_dir.mkdir(exist_ok=True)
+    example_file = req_dir / EXAMPLE_ARTIFACT_FILENAME
+    if not any(req_dir.iterdir()):
+        example_file.write_text(EXAMPLE_ARTIFACT_CONTENT, encoding='utf-8')
