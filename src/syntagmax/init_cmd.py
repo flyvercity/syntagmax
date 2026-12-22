@@ -139,9 +139,10 @@ def init_project(cwd: str | None = None) -> None:
     with open(metamodel_file, 'w', encoding='utf-8') as f:
         f.write(METAMODEL_CONTENT)
 
+    # outputs/ is the default output_path; change report needs worktrees/ ignored
     gitignore_file = syntagmax_dir / '.gitignore'
     with open(gitignore_file, 'w', encoding='utf-8') as f:
-        f.write('reports/\n')
+        f.write('outputs/\nworktrees/\n')
 
     req_dir = base_dir / 'REQ'
     req_dir.mkdir(exist_ok=True)
