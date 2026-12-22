@@ -112,7 +112,8 @@ def test_validate_metamodel_valid():
                     'id': [{'name': 'id', 'presence': 'mandatory', 'type_info': {'type': 'string'}, 'id_rule': True, 'condition': None, 'schema': 'REQ-{num}'}],
                     'contents': [{'name': 'contents', 'presence': 'mandatory', 'type_info': {'type': 'string'}, 'id_rule': False, 'condition': None}],
                     'is_active': [{'name': 'is_active', 'presence': 'optional', 'type_info': {'type': 'boolean'}, 'id_rule': False, 'condition': None}],
-                    'extra': [{'name': 'extra', 'presence': 'optional', 'type_info': {'type': 'string'}, 'id_rule': False, 'condition': {'anchor': 'is_active', 'negated': False}}],
+                    'extra': [{'name': 'extra', 'presence': 'optional', 'type_info': {'type': 'string'}, 'id_rule': False,
+                            'condition': {'anchor': 'is_active', 'negated': False}}],
                 },
             }
         },
@@ -164,7 +165,8 @@ def test_validate_metamodel_unknown_attribute_anchor():
                 'attributes': {
                     'id': [{'name': 'id', 'presence': 'mandatory', 'type_info': {'type': 'string'}, 'id_rule': True, 'condition': None}],
                     'contents': [{'name': 'contents', 'presence': 'mandatory', 'type_info': {'type': 'string'}, 'id_rule': False, 'condition': None}],
-                    'extra': [{'name': 'extra', 'presence': 'optional', 'type_info': {'type': 'string'}, 'id_rule': False, 'condition': {'anchor': 'non_existent', 'negated': False}}],
+                    'extra': [{'name': 'extra', 'presence': 'optional', 'type_info': {'type': 'string'}, 'id_rule': False,
+                            'condition': {'anchor': 'non_existent', 'negated': False}}],
                 },
             }
         },
@@ -187,10 +189,13 @@ def test_validate_metamodel_invalid_attribute_anchor():
                     'contents': [{'name': 'contents', 'presence': 'mandatory', 'type_info': {'type': 'string'}, 'id_rule': False, 'condition': None}],
                     'string_anchor': [{'name': 'string_anchor', 'presence': 'optional', 'type_info': {'type': 'string'}, 'id_rule': False, 'condition': None}],
                     'cond_bool_anchor': [
-                        {'name': 'cond_bool_anchor', 'presence': 'optional', 'type_info': {'type': 'boolean'}, 'id_rule': False, 'condition': {'anchor': 'string_anchor', 'negated': False}}
+                        {'name': 'cond_bool_anchor', 'presence': 'optional', 'type_info': {'type': 'boolean'}, 'id_rule': False,
+                            'condition': {'anchor': 'string_anchor', 'negated': False}}
                     ],
-                    'extra1': [{'name': 'extra1', 'presence': 'optional', 'type_info': {'type': 'string'}, 'id_rule': False, 'condition': {'anchor': 'string_anchor', 'negated': False}}],
-                    'extra2': [{'name': 'extra2', 'presence': 'optional', 'type_info': {'type': 'string'}, 'id_rule': False, 'condition': {'anchor': 'cond_bool_anchor', 'negated': False}}],
+                    'extra1': [{'name': 'extra1', 'presence': 'optional', 'type_info': {'type': 'string'}, 'id_rule': False,
+                            'condition': {'anchor': 'string_anchor', 'negated': False}}],
+                    'extra2': [{'name': 'extra2', 'presence': 'optional', 'type_info': {'type': 'string'}, 'id_rule': False,
+                            'condition': {'anchor': 'cond_bool_anchor', 'negated': False}}],
                 },
             }
         },
@@ -247,7 +252,8 @@ def test_validate_metamodel_multiple_num_macros_in_id_schema():
             'REQ': {
                 'artifact_name': 'REQ',
                 'attributes': {
-                    'id': [{'name': 'id', 'presence': 'mandatory', 'type_info': {'type': 'string'}, 'id_rule': True, 'condition': None, 'schema': 'REQ-{num}-{num}'}],
+                    'id': [{'name': 'id', 'presence': 'mandatory', 'type_info': {'type': 'string'}, 'id_rule': True, 'condition': None,
+                            'schema': 'REQ-{num}-{num}'}],
                     'contents': [{'name': 'contents', 'presence': 'mandatory', 'type_info': {'type': 'string'}, 'id_rule': False, 'condition': None}],
                 },
             }
@@ -303,7 +309,8 @@ def test_validate_metamodel_trace_validation():
     metamodel_unknown_source = {
         'artifacts': {},
         'traces': {
-            'UNKNOWN': [{'type': 'trace', 'source': 'UNKNOWN', 'targets': ['SPEC'], 'presence': 'optional', 'mode': 'timestamp', 'condition': {'anchor': 'some_anchor', 'negated': False}}]
+            'UNKNOWN': [{'type': 'trace', 'source': 'UNKNOWN', 'targets': ['SPEC'], 'presence': 'optional', 'mode': 'timestamp',
+                            'condition': {'anchor': 'some_anchor', 'negated': False}}]
         },
     }
     errors = []
@@ -322,7 +329,8 @@ def test_validate_metamodel_trace_validation():
             }
         },
         'traces': {
-            'REQ': [{'type': 'trace', 'source': 'REQ', 'targets': ['SPEC'], 'presence': 'optional', 'mode': 'timestamp', 'condition': {'anchor': 'unknown_anchor', 'negated': False}}]
+            'REQ': [{'type': 'trace', 'source': 'REQ', 'targets': ['SPEC'], 'presence': 'optional', 'mode': 'timestamp',
+                            'condition': {'anchor': 'unknown_anchor', 'negated': False}}]
         },
     }
     errors = []
@@ -342,7 +350,8 @@ def test_validate_metamodel_trace_validation():
             }
         },
         'traces': {
-            'REQ': [{'type': 'trace', 'source': 'REQ', 'targets': ['SPEC'], 'presence': 'optional', 'mode': 'timestamp', 'condition': {'anchor': 'str_attr', 'negated': False}}]
+            'REQ': [{'type': 'trace', 'source': 'REQ', 'targets': ['SPEC'], 'presence': 'optional', 'mode': 'timestamp',
+                            'condition': {'anchor': 'str_attr', 'negated': False}}]
         },
     }
     errors = []
