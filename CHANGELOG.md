@@ -7,6 +7,10 @@ and this project uses [Calendar Versioning](https://calver.org/) with the scheme
 
 ## [Unreleased]
 
+### Fixed
+
+- `syntagmax init` now writes `outputs/` and `worktrees/` to `.syntagmax/.gitignore`, so generated reports stay out of git and `change report` runs in a new project; the example projects ignore the same folders
+
 ## [2026.12.22] - 2026-12-22
 
 ### Fixed

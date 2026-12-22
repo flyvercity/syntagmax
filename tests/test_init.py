@@ -67,3 +67,38 @@ def test_init_then_analyze(tmp_path):
 
     result = runner.invoke(rms, ['--cwd', str(tmp_path), 'analyze', '--output', 'console', '--allow-dirty-worktree'])
     assert result.exit_code == 0, result.output
+
+
+def _init_repo(tmp_path):
+    import git
+    from click.testing import CliRunner
+    from syntagmax.cli import rms
+
+    repo = git.Repo.init(tmp_path)
+    runner = CliRunner()
+    result = runner.invoke(rms, ['--cwd', str(tmp_path), 'init'])
+    assert result.exit_code == 0, result.output
+    return repo, runner, rms
+
+
+def test_init_ignores_the_report_outputs(tmp_path):
+    repo, runner, rms = _init_repo(tmp_path)
+
+    runner.invoke(rms, ['--cwd', str(tmp_path), 'analyze', '--allow-dirty-worktree'])
+    assert any((tmp_path / '.syntagmax' / 'outputs').iterdir())
+
+    repo.git.add(A=True)
+    staged = repo.git.diff('--cached', '--name-only').splitlines()
+    assert not [path for path in staged if path.startswith('.syntagmax/outputs/')], staged
+
+
+def test_init_then_change_report(tmp_path):
+    repo, runner, rms = _init_repo(tmp_path)
+    repo.git.add(A=True)
+    repo.index.commit('base')
+
+    result = runner.invoke(
+        rms,
+        ['--cwd', str(tmp_path), 'change', 'report', '--base', 'HEAD', '--target', 'HEAD', '--output', 'console'],
+    )
+    assert result.exit_code == 0, result.output
