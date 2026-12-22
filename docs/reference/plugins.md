@@ -118,13 +118,13 @@ Then reference it in your config with `source = "package"`.
 See `example/plugin-demo/` for a working example with local plugins demonstrating `transform_blocks`, `transform_markdown`, and `filter_block` hooks.
 
 ```bash
-uv run syntagmax --cwd ./example/plugin-demo publish --all .syntagmax/reports/output.md
+uv run syntagmax --cwd ./example/plugin-demo publish --all .syntagmax/outputs/output.md
 ```
 
 To demonstrate the `filter_block` hook (omits draft artifacts):
 
 ```bash
-uv run syntagmax --cwd ./example/plugin-demo publish --pre-filter redact-draft --all --single --output .syntagmax/reports/filtered.md
+uv run syntagmax --cwd ./example/plugin-demo publish --pre-filter redact-draft --all --single --output .syntagmax/outputs/filtered.md
 ```
 
 See `example/trace-tsv-plugin/` for a working example of the `export_trace` hook that exports as TSV.
