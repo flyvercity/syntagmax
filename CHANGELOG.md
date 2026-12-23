@@ -7,6 +7,10 @@ and this project uses [Calendar Versioning](https://calver.org/) with the scheme
 
 ## [Unreleased]
 
+### Added
+
+- `syntagmax init --example` writes the `obsidian-driver` demo project into an empty directory, so users who install from PyPI can try Syntagmax without cloning the repository; the command refuses a non-empty directory
+
 ### Fixed
 
 - `syntagmax init` now writes `outputs/` and `worktrees/` to `.syntagmax/.gitignore`, so generated reports stay out of git and `change report` runs in a new project; the example projects ignore the same folders

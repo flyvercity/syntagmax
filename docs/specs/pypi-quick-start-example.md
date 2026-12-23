@@ -2,7 +2,7 @@
 generated-by: "Plan Spec"
 source: docs/seed/pypi-quick-start-example.md
 generated-at: 2026-12-23T08:30:00+02:00
-status: split
+status: implemented
 critiqued-revision: 0e6c62a
 ---
 

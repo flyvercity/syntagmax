@@ -4,12 +4,12 @@ source: docs/specs/pypi-quick-start-example.md
 generated-at: 2026-12-23T09:30:00+02:00
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 04: Include the example in the MSI (cx_Freeze) build
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/pypi-quick-start-example.md`
 - **Depends on**: `task-01-packaging.md`
 - **Blocks**: `None`

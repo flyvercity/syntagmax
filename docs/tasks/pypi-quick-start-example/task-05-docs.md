@@ -4,12 +4,12 @@ source: docs/specs/pypi-quick-start-example.md
 generated-at: 2026-12-23T09:30:00+02:00
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 05: README quick start and CHANGELOG
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/pypi-quick-start-example.md`
 - **Depends on**: `task-02-init-example-command.md`
 - **Blocks**: `None`

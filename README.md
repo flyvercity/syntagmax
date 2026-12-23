@@ -16,7 +16,34 @@ This command creates a `.syntagmax` directory with:
 - `config.toml`: A template configuration file with common options.
 - `project.syntagmax`: A basic metamodel definition to get you started.
 
+## Quick Start
+
+Install Syntagmax and write the demo project into a new, empty directory:
+
+```bash
+pip install syntagmax
+mkdir demo
+cd demo
+syntagmax init --example
+```
+
+`init --example` refuses to write into a non-empty directory. Then try it:
+
+```bash
+syntagmax --render-tree analyze
+syntagmax trace --child REQ --parent SYS
+git init
+git add .
+git commit -m "demo"
+syntagmax change report --base HEAD --target working
+```
+
+`analyze` and `trace` generate their reports under `.syntagmax/outputs/`. `change report` needs a Git repository with at least one commit, hence the `git` steps.
+
 ## Quick Demo (Development Environment)
+
+The commands below are for a clone of this repository.
+
 
 Run example analysis with:
 
