@@ -35,8 +35,8 @@ Make `example/obsidian-driver` available at `syntagmax/resources/example/obsidia
 - **Automated tests**: `tests/test_example_packaging.py`: `get_example_root()` returns a non-`None` object containing `REQ/REQ-001.md` in the dev checkout; returns `None` when both locations are monkeypatched away.
 - **Manual / integration checks**: build and list archive contents for both artifacts.
 - **Risk coverage**: wheel/sdist contents, exclusions.
-- **Demo command**: `uv build; uv run python -c "import zipfile,glob; n=zipfile.ZipFile(glob.glob('dist/*.whl')[-1]).namelist(); print([x for x in n if 'example/obsidian-driver' in x and ('.pyc' in x or '/outputs/' in x or '/worktrees/' in x)]); print(sum('resources/example/obsidian-driver/REQ/' in x for x in n))"`
-- **Expected result**: first list empty; second count greater than 0; sdist listing (`tar tzf dist/*.tar.gz`) contains `example/obsidian-driver/REQ/REQ-001.md`.
+- **Demo command**: `uv build; uv run python scripts/check_example_archive.py` (a small helper script created by this task: it opens the newest wheel in `dist/` and prints offending entries, i.e. any name under `resources/example/obsidian-driver` containing `.pyc`, `__pycache__`, `.pytest_cache`, `/outputs/` or `/worktrees/`, then the count of `REQ/` entries; it also checks the newest sdist in `dist/` for `example/obsidian-driver/REQ/REQ-001.md`). The test in `tests/test_example_packaging.py` may import the same helper.
+- **Expected result**: offending list empty, `REQ/` count greater than 0, sdist check passes.
 
 ## Handoff Notes
 Task 02 depends on `get_example_root()` and its `Traversable` return type. The resolver must not assume a filesystem `Path`.

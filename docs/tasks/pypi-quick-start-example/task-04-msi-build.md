@@ -30,7 +30,7 @@ Make `init --example` work in the frozen build or record the gap.
 - **Automated tests**: none (build-only).
 - **Manual / integration checks**: inspect `build-msi.yml` to confirm which command builds the MSI and that `example/` is present in that checkout.
 - **Risk coverage**: frozen build lacking resources.
-- **Demo command**: `uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['tool']['cxfreeze']['build_exe'].get('include_files'))"`
+- **Demo command**: `Select-String -Path pyproject.toml -Pattern 'include_files'`
 - **Expected result**: prints the configured mapping.
 
 ## Handoff Notes

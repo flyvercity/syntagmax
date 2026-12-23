@@ -32,7 +32,7 @@ Make the PyPI path the primary quick start.
 - **Automated tests**: none.
 - **Manual / integration checks**: run the README sequence verbatim in an empty temp directory.
 - **Risk coverage**: documentation drift.
-- **Demo command**: `$t = Join-Path $env:TEMP 'smx-readme'; Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue; New-Item -ItemType Directory $t | Out-Null; Set-Location $t; uv run --project <repo> syntagmax init --example; git init; git add .; git commit -q -m demo; uv run --project <repo> syntagmax change report --base HEAD --target working`
+- **Demo command**: `$t = Join-Path $env:TEMP 'smx-readme'; Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue; New-Item -ItemType Directory $t | Out-Null; Set-Location $t; uv run --project <repo> syntagmax init --example; uv run --project <repo> syntagmax --render-tree analyze; uv run --project <repo> syntagmax trace --child REQ --parent SYS; git init; git add .; git commit -q -m demo; uv run --project <repo> syntagmax change report --base HEAD --target working`
 - **Expected result**: all commands exit 0 (replace `<repo>` with the repository path).
 
 ## Handoff Notes

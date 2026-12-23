@@ -26,6 +26,7 @@
 | 7 help text | CLI | 02 | `syntagmax init --help` shows `--example` |
 | 8 README | docs drift | 05 | README run |
 | 9 CHANGELOG | docs | 05 | entry present |
+| packaging unit checks | resolver | 01 | `tests/test_example_packaging.py` |
 | MSI risk | frozen build | 04 | config check |
 | missing resource, partial copy, permissions | edge cases | 02, 03 | test cases 5, 6, 7 |
 
