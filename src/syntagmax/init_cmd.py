@@ -4,6 +4,9 @@
 # Created: 2026-03-22
 # Description: Syntagmax init command.
 
+import importlib.resources
+import shutil
+from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any
 
@@ -149,3 +152,85 @@ def init_project(cwd: str | None = None) -> None:
     example_file = req_dir / EXAMPLE_ARTIFACT_FILENAME
     if not any(req_dir.iterdir()):
         example_file.write_text(EXAMPLE_ARTIFACT_CONTENT, encoding='utf-8')
+
+
+class ExampleInitError(Exception):
+    """Raised when the demo project cannot be written."""
+
+
+EXAMPLE_EXCLUDED_NAMES = {'__pycache__', '.pytest_cache'}
+EXAMPLE_EXCLUDED_UNDER_SYNTAGMAX = {'outputs', 'worktrees'}
+
+
+def get_example_root() -> Traversable | None:
+    """Locate the quick-start example: packaged resource first, then the repository checkout."""
+    packaged = importlib.resources.files('syntagmax.resources') / 'example' / 'obsidian-driver'
+    if packaged.is_dir():
+        return packaged
+
+    checkout = Path(__file__).resolve().parents[2] / 'example' / 'obsidian-driver'
+    if checkout.is_dir():
+        return checkout
+
+    return None
+
+
+def _is_excluded(name: str, parent_is_syntagmax: bool) -> bool:
+    if name in EXAMPLE_EXCLUDED_NAMES or name.endswith('.pyc'):
+        return True
+
+    return parent_is_syntagmax and name in EXAMPLE_EXCLUDED_UNDER_SYNTAGMAX
+
+
+def _copy_tree(source: Traversable, target: Path, created: list[Path]) -> None:
+    for entry in source.iterdir():
+        if _is_excluded(entry.name, source.name == '.syntagmax'):
+            continue
+
+        destination = target / entry.name
+
+        if entry.is_dir():
+            destination.mkdir()
+            created.append(destination)
+            _copy_tree(entry, destination, created)
+        else:
+            destination.write_bytes(entry.read_bytes())
+            created.append(destination)
+
+
+def init_example(cwd: str | None = None) -> Path:
+    """Write the obsidian-driver demo project into an empty (or missing) directory."""
+    target = Path(cwd) if cwd else Path.cwd()
+
+    if target.exists() and not target.is_dir():
+        raise ExampleInitError(f'{target} exists and is not a directory.')
+
+    if target.is_dir() and any(target.iterdir()):
+        raise ExampleInitError(
+            f'{target} is not empty. The example can only be written into an empty directory: '
+            'create and enter a new empty directory, or pass an existing empty one with --cwd.'
+        )
+
+    source = get_example_root()
+
+    if source is None:
+        raise ExampleInitError('The packaged example project is missing; the Syntagmax installation looks incomplete.')
+
+    created: list[Path] = []
+
+    if not target.exists():
+        target.mkdir(parents=True)
+        created.append(target)
+
+    try:
+        _copy_tree(source, target, created)
+    except Exception:
+        for path in reversed(created):
+            if path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                path.unlink(missing_ok=True)
+
+        raise
+
+    return target

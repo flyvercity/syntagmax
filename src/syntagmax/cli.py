@@ -21,7 +21,7 @@ import syntagmax.json_output as jo
 from syntagmax.config import Params
 from syntagmax.errors import RMSException, FatalError
 from syntagmax.main import process, public_steps
-from syntagmax.init_cmd import init_project
+from syntagmax.init_cmd import init_project, init_example, ExampleInitError
 from syntagmax.cli_publish import publish
 from syntagmax.cli_change import change
 from syntagmax.cli_edit import edit
@@ -97,9 +97,25 @@ def process_result(ctx, result, **kwargs):
 
 
 @rms.command(help='Initialize a new Syntagmax project')
+@click.option('--example', is_flag=True, help='Write the obsidian-driver demo project (the target directory must be empty)')
 @click.pass_context
-def init(ctx: click.Context):
+def init(ctx: click.Context, example: bool):
     cwd = ctx.obj.get('cwd') if ctx.obj else None
+
+    if example:
+        try:
+            target = init_example(cwd)
+        except ExampleInitError as e:
+            raise click.ClickException(str(e))
+
+        u.pprint(f'[green]Wrote the example project to {target}.[/green]')
+        u.pprint('Next steps:')
+        u.pprint('  syntagmax --render-tree analyze')
+        u.pprint('  syntagmax trace --child REQ --parent SYS')
+        u.pprint('  git init; git add .; git commit -m demo  # then:')
+        u.pprint('  syntagmax change report --base HEAD --target working')
+        return
+
     init_project(cwd)
     u.pprint('[green]Initialized a new Syntagmax project.[/green]')
 

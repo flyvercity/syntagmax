@@ -67,6 +67,9 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = ["src/syntagmax"]
 
+[tool.hatch.build.targets.wheel.hooks.custom]
+path = "scripts/hatch_example_hook.py"
+
 [tool.hatch.metadata.hooks.custom]
 path = "scripts/hatch_readme_hook.py"
 
@@ -112,6 +115,7 @@ packages = [
     "dateutil",
 ]
 excludes = ["tkinter", "unittest"]
+include_files = [["example/obsidian-driver", "lib/syntagmax/resources/example/obsidian-driver"]]
 
 [tool.cxfreeze.bdist_msi]
 add_to_path = true
@@ -120,3 +124,4 @@ upgrade_code = "{06253457-3B2E-4FA7-9097-4712F2C507C3}"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: builds the package and installs it into a clean virtual environment"]
