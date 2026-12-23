@@ -5,7 +5,7 @@
 
 **Git-native requirements management: keep requirements in Markdown, check traceability and change impact in CI.**
 
-**Website:** [syntagmax.flyvercity.com](https://syntagmax.flyvercity.com/)
+**Website:** [syntagmax.dev](https://syntagmax.dev/)
 
 ## Why Syntagmax
 
