@@ -18,7 +18,7 @@ This command creates a `.syntagmax` directory with:
 
 ## Quick Start
 
-Install Syntagmax and write the demo project into a new, empty directory:
+Install Syntagmax (Python 3.13 or newer is required) and write the demo project into a new, empty directory:
 
 ```bash
 pip install syntagmax
@@ -802,10 +802,6 @@ persona = "You are a systems engineer reviewing requirements traceability."
 Kiro CLI, Claude Code, Codex, Copilot, OpenCode, Antigravity, and Mistral Vibe are supported out of the box. Custom agents can be added via a YAML registry file. Agents that require a `.cmd` or `.ps1` wrapper on Windows are resolved automatically via `shutil.which()` (see [docs/reference/ai.md](docs/reference/ai.md#windows-support)).
 
 For the full AI commands reference, agent registry format, and prompt customisation, see [docs/reference/ai.md](docs/reference/ai.md).
-
-## Required Improvements
-
-- Implement automatic change propagation
 
 ## MCP Server
 
