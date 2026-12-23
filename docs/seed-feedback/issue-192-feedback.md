@@ -26,11 +26,13 @@ None. The issue is clear and its claims match the repository: `example/obsidian-
 
 ## 4. Feedback & Clarifications Required
 
-1. **Delivery option**: The issue lists three options "to be decided by the maintainers". The seed leaves this open for `Plan Spec`. Do you have a preference? Option 1 (`init --example`) gives the shortest user path and avoids guessing install locations. Option 3 avoids growing the wheel but adds a release step.
-2. **Which example**: Only `obsidian-driver` is named. Should the others in `example/` (`simple-markdown-demo`, `plugin-demo`, `renumber-demo`, `error-handling`, `trace-tsv-plugin`) stay repo-only?
-3. **Target folder behaviour** (if option 1): Should the command write into the current directory, a named subfolder, or refuse on a non-empty directory?
-4. **Bundled outputs**: The example contains pre-generated `.syntagmax/outputs/report.md` and `.syntagmax/tasks/*`. Should the demo ship with them or start clean so the user generates them?
-5. **Platform scope**: Observations come from Windows 11 only. Is Linux/macOS verification expected as part of "done"?
+Answered by vgrekhov in the issue comment of 2026-12-22 (applied to the seed):
+
+1. **Delivery option** (resolved): Option 1, `syntagmax init --example`.
+2. **Which example** (resolved): `obsidian-driver` only; the others stay repo-only.
+3. **Target folder behaviour** (partly resolved): write into the current init directory. **Still open:** what should happen if that directory already contains files (refuse, merge, overwrite)? Left for `Plan Spec` unless you decide now.
+4. **Bundled outputs** (resolved): ship with pre-generated `.syntagmax/outputs/report.md` and `.syntagmax/tasks/*`.
+5. **Platform scope** (resolved): Windows 11 verified; Linux/macOS tests planned, not a precondition.
 
 ---
 

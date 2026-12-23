@@ -14,26 +14,25 @@ consumed-at:
 A user who runs `pip install syntagmax` should be able to get a working example project in a few minutes, without cloning the repository. Today the examples in `example/` are not shipped with the package, and the README quick start only describes a development workflow (`uv run ... --cwd ./example/obsidian-driver/`). The `syntagmax init` command creates an empty project, so `analyze` passes but there is nothing to trace or compare.
 
 ## Interface & Configuration
-The delivery mechanism is **not decided** and is left for planning. Candidates from the issue:
+Decided by the issue author (comment of 2026-12-22): **`syntagmax init --example`**, a command that writes a demo project from example files packaged as resources.
 
-1. A command that writes a demo project, for example `syntagmax init --example`.
-2. Ship the `obsidian-driver` example inside the installed package and document where it ends up.
-3. Keep examples in the repository and document a one-folder download (for example a release asset zip).
-
-Whichever is chosen must be a single documented command or download.
+- The example is `obsidian-driver` only.
+- The demo is written into the same directory `init` targets today (the current directory, or the one given by `--cwd`).
+- Behaviour on a non-empty target directory is not specified and is left for planning.
 
 ## Expected Behaviour & Examples
-- After a PyPI install, one documented step yields a working copy of the `obsidian-driver` example (the reference demo).
+- After a PyPI install, `syntagmax init --example` yields a working copy of the `obsidian-driver` example.
+- The demo ships with its pre-generated `.syntagmax/outputs/report.md` and `.syntagmax/tasks/*`.
 - On that copy, these run successfully: `analyze --render-tree`, `trace --child REQ --parent SYS`, and `change report` (about 2 seconds each in the reporter's environment).
 - The README quick start is rewritten around this path, including `pip install syntagmax`.
-- Existing behaviour of `syntagmax init` without any new option is unchanged (empty project).
+- `syntagmax init` without `--example` is unchanged (empty project).
 
 ## Constraints
-- Works from a clean virtual environment on Windows, Linux and macOS with the supported Python versions (reporter used 2026.12.22 from PyPI, Windows 11, Python 3.14.2).
 - The demo must not depend on a repository checkout.
-- The demo should not include generated or cache artifacts (for example `__pycache__`).
+- Works from a clean virtual environment. Verified on Windows 11 with Python 3.14.2 (syntagmax 2026.12.22 from PyPI); Linux and macOS testing is planned by the author and is not a precondition for this seed.
+- The demo should not include cache artifacts (for example `__pycache__`).
 
 ## Follow-up Tasks
 - Update README quick start (PyPI install path first, development workflow second).
-- Add a test that the demo project is obtainable and passes `analyze`, `trace` and `change report`.
-- Verify the built wheel contains whatever the chosen mechanism requires.
+- Add a test that `init --example` produces a project that passes `analyze`, `trace` and `change report`.
+- Verify the built wheel contains the packaged example resources.
