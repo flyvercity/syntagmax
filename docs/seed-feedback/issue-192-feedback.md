@@ -30,7 +30,7 @@ Answered by vgrekhov in the issue comment of 2026-12-22 (applied to the seed):
 
 1. **Delivery option** (resolved): Option 1, `syntagmax init --example`.
 2. **Which example** (resolved): `obsidian-driver` only; the others stay repo-only.
-3. **Target folder behaviour** (partly resolved): write into the current init directory. **Still open:** what should happen if that directory already contains files (refuse, merge, overwrite)? Left for `Plan Spec` unless you decide now.
+3. **Target folder behaviour** (partly resolved): write into the current init directory. Non-empty directory: **refuse** (decided by the user, 2026-12-22).
 4. **Bundled outputs** (resolved): ship with pre-generated `.syntagmax/outputs/report.md` and `.syntagmax/tasks/*`.
 5. **Platform scope** (resolved): Windows 11 verified; Linux/macOS tests planned, not a precondition.
 

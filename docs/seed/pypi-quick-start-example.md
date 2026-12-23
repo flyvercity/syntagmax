@@ -3,9 +3,9 @@ generated-by: "Gate Input"
 source: https://github.com/flyvercity/syntagmax/issues/192
 source-target: github-issue
 generated-at: 2026-12-22T12:00:00Z
-draft: true
-consumed: false
-consumed-at:
+draft: false
+consumed: true
+consumed-at: 2026-12-23T08:30:00+02:00
 ---
 
 # Seed: Quick-Start Example for PyPI Installs
@@ -18,7 +18,7 @@ Decided by the issue author (comment of 2026-12-22): **`syntagmax init --example
 
 - The example is `obsidian-driver` only.
 - The demo is written into the same directory `init` targets today (the current directory, or the one given by `--cwd`).
-- Behaviour on a non-empty target directory is not specified and is left for planning.
+- If the target directory is not empty, `init --example` refuses (decided by the user, 2026-12-22) and writes nothing.
 
 ## Expected Behaviour & Examples
 - After a PyPI install, `syntagmax init --example` yields a working copy of the `obsidian-driver` example.
