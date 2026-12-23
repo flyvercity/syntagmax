@@ -1670,7 +1670,7 @@ wheels = [
 
 [[package]]
 name = "syntagmax"
-version = "2026.12.22"
+version = "2026.12.23"
 source = { editable = "." }
 dependencies = [
     { name = "babel" },

@@ -7,6 +7,8 @@ and this project uses [Calendar Versioning](https://calver.org/) with the scheme
 
 ## [Unreleased]
 
+## [2026.12.23] - 2026-12-23
+
 ### Added
 
 - `syntagmax init --example` writes the `obsidian-driver` demo project into an empty directory, so users who install from PyPI can try Syntagmax without cloning the repository; the command refuses a non-empty directory
