@@ -1,20 +1,21 @@
-# Syntagmax - Git-Based Requirements Management System
+# Syntagmax
 
-Fully git-friendly lightweight requirements management system with tracing model verification, change detection, and propagation.
+[![PyPI](https://img.shields.io/pypi/v/syntagmax)](https://pypi.org/project/syntagmax/)
+[![License](https://img.shields.io/pypi/l/syntagmax)](LICENSE)
 
-**Website:** [syntagmax.flyvercity.com](https://syntagmax.flyvercity.com/)
+**Git-native requirements management: keep requirements in Markdown, check traceability and change impact in CI.**
 
-## Getting Started
+**Website:** [syntagmax.dev](https://syntagmax.dev/)
 
-To initialize a new Syntagmax project in the current directory:
+## Why Syntagmax
 
-```bash
-syntagmax init
-```
+Requirements management tools are often expensive to buy and to support, carry far more features than a small team needs, and ask you to reshape your process around them. Syntagmax takes a different route: requirements are plain text files in your Git repository, next to the code they describe.
 
-This command creates a `.syntagmax` directory with:
-- `config.toml`: A template configuration file with common options.
-- `project.syntagmax`: A basic metamodel definition to get you started.
+- **Plain files.** Requirements live in Markdown files, Obsidian notes or marked blocks in source code and tests. They are reviewed in pull requests like any other change.
+- **Your own model.** A metamodel file declares artifact types, their attributes and how they trace to each other. `syntagmax analyze` checks every artifact against it.
+- **Traceability.** Links from system requirements to software requirements, code and tests are verified, and `syntagmax trace` exports a trace matrix to CSV.
+- **Change impact.** `syntagmax change report` compares two Git revisions and reports what changed in each group of artifacts.
+- **Command line.** Everything runs as a CLI, locally or in a CI job.
 
 ## Quick Start
 
@@ -27,18 +28,69 @@ cd demo
 syntagmax init --example
 ```
 
-`init --example` refuses to write into a non-empty directory. Then try it:
+`init --example` refuses to write into a non-empty directory. The demo project contains system requirements (`SYS/`), software requirements (`REQ/`), code (`src/`) and tests (`tests/`). A software requirement looks like this:
+
+```markdown
+# REQ-002: Failsafe Handler
+
+[REQ]
+The flight computer software shall monitor the command link watchdog timer and trigger the failsafe state machine upon timeout, initiating return-to-home guidance mode.
+[id] REQ-002
+[parent] SYS-002
+```
+
+and the code that implements it points back to it:
+
+```python
+# [< id=SRC-002 parent=REQ-002 >>>
+def handle_failsafe(event):
+    if event == 'LINK_LOSS':
+        trigger_rth()
+# >]
+```
+
+Check the model and build a trace matrix:
 
 ```bash
 syntagmax --render-tree analyze
 syntagmax trace --child REQ --parent SYS
+```
+
+`analyze` writes `.syntagmax/outputs/report.md`, which starts with `No errors found.` and the artifact tree. `trace` writes a CSV file under `.syntagmax/outputs/trace/`:
+
+```text
+RecordNumber,ChildID,ParentID
+1,REQ-001,SYS-001
+2,REQ-002,SYS-002
+3,REQ-003,SYS-003
+4,REQ-004,SYS-003
+5,REQ-005,
+```
+
+`REQ-005` has no parent: in the demo it is a derived requirement.
+
+`change report` needs a Git repository with at least one commit:
+
+```bash
 git init
 git add .
 git commit -m "demo"
 syntagmax change report --base HEAD --target working
 ```
 
-`analyze` and `trace` generate their reports under `.syntagmax/outputs/`. `change report` needs a Git repository with at least one commit, hence the `git` steps.
+It writes one report per artifact group under `.syntagmax/outputs/change/`. Edit a requirement, for example `REQ/REQ-002.md`, and run it again: the software requirements report lists the changed file and the modified artifact.
+
+## Start Your Own Project
+
+To initialize a new Syntagmax project in the current directory:
+
+```bash
+syntagmax init
+```
+
+This command creates a `.syntagmax` directory with:
+- `config.toml`: A template configuration file with common options.
+- `project.syntagmax`: A basic metamodel definition to get you started.
 
 ## Quick Demo (Development Environment)
 
