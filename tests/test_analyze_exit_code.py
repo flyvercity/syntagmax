@@ -7,6 +7,7 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from syntagmax.cli import rms
+from syntagmax.errors import ExitCode
 from syntagmax.log_utils import WarningsAsErrorsHandler, get_warnings_handler
 
 
@@ -60,12 +61,12 @@ def test_suppressed_tracing_errors_exit_0(tmp_path: Path):
     assert result.exit_code == 0, result.output
 
 
-def test_warning_only_exit_0_and_warnings_as_errors_exit_1(tmp_path: Path):
+def test_warning_only_exit_0_and_warnings_as_errors_exit_77(tmp_path: Path):
     # Suppressed tracing errors are logged as warnings: no report errors, only warnings.
     project = _make_project(tmp_path, ref='NOPE-9')
     assert _run(project, tmp_path, '--suppress-tracing').exit_code == 0
     result = _run(project, tmp_path, '--suppress-tracing', global_args=('--warnings-as-errors',))
-    assert result.exit_code == 1, result.output
+    assert result.exit_code == ExitCode.WARNINGS_ERROR, result.output
 
 
 def test_console_output_with_errors_exit_1(tmp_path: Path):

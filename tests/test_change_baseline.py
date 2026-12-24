@@ -20,7 +20,7 @@ from syntagmax.change_baseline import (
 )
 from syntagmax.cli import rms
 from syntagmax.config import BaselineConfig, ConfigFile
-from syntagmax.errors import FatalError
+from syntagmax.errors import ExitCode, FatalError
 
 
 # --- Fixtures and Helpers ---
@@ -446,10 +446,8 @@ class TestCLIBaseline:
             rms,
             ['-f', str(repo_root / '.syntagmax' / 'config.toml'), 'change', 'baseline', 'v1.0.0'],
         )
-        # FatalError is raised; CliRunner catches it as exception
-        assert result.exit_code != 0 or result.exception is not None
-        error_msg = str(result.exception) if result.exception else result.output
-        assert 'uncommitted changes' in error_msg
+        assert result.exit_code == ExitCode.GIT_ERROR
+        assert 'uncommitted changes' in ' '.join(result.output.split())
 
     def test_tag_pattern_mismatch(self, tmp_path):
         repo_root, repo = _setup_single_repo(tmp_path)
@@ -466,9 +464,8 @@ class TestCLIBaseline:
             rms,
             ['-f', str(config_path), 'change', 'baseline', 'bad-tag'],
         )
-        assert result.exit_code != 0 or result.exception is not None
-        error_msg = str(result.exception) if result.exception else result.output
-        assert 'does not match' in error_msg
+        assert result.exit_code == ExitCode.GIT_ERROR
+        assert 'does not match' in result.output
 
     def test_tag_exists_error(self, tmp_path):
         repo_root, repo = _setup_single_repo(tmp_path)
@@ -479,9 +476,8 @@ class TestCLIBaseline:
             rms,
             ['-f', str(repo_root / '.syntagmax' / 'config.toml'), 'change', 'baseline', 'v1.0.0'],
         )
-        assert result.exit_code != 0 or result.exception is not None
-        error_msg = str(result.exception) if result.exception else result.output
-        assert 'already exists' in error_msg
+        assert result.exit_code == ExitCode.GIT_ERROR
+        assert 'already exists' in result.output
 
     def test_force_overwrite(self, tmp_path):
         repo_root, repo = _setup_single_repo(tmp_path)

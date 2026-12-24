@@ -58,10 +58,15 @@ The agent prompt is structured in two explicit phases:
 
 #### Exit Codes
 
-| Code | Meaning |
-|------|---------|
-| 0 | Success (task verified and closed, or requires more work) |
-| 1 | Error (unsupported task type, agent failure, invalid output) |
+| Code | Class | Meaning |
+|-----:|-------|---------|
+| `0` | `OK` | Success (task verified and closed, already closed, or left open requiring more work) |
+| `2` | `USAGE_ERROR` | Invalid CLI usage (e.g., `--agent` combined with `--command`, or `--command` missing `{prompt}`) |
+| `65` | `DATA_ERROR` | Missing/malformed task file, unsupported task type, invalid agent output, or failed post-amendment child integrity check |
+| `69` | `EXTERNAL_TOOL_ERROR` | Agent executable not found on `PATH`, or agent subprocess exited non-zero |
+| `78` | `CONFIG_ERROR` | Missing/invalid project configuration, custom `agents_file`, or unknown agent name |
+
+See the [Exit Codes Reference](exit-codes.md) for all global exit codes.
 
 #### Examples
 

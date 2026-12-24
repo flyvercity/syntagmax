@@ -11,8 +11,8 @@ from collections import defaultdict
 
 from syntagmax.artifact import Artifact
 from syntagmax.config import Config
-from syntagmax.errors import FatalError
-from syntagmax.extract import EXTRACTORS, extract
+from syntagmax.errors import ConfigurationError, DataInputError, FileSystemError
+from syntagmax.extract import get_extractor_class, extract
 from syntagmax.utils import pprint
 
 
@@ -33,10 +33,11 @@ def load_csv_mapping(csv_path: Path, id_column: str, value_column: str, delimite
         Dict mapping artifact IDs to attribute values.
 
     Raises:
-        FatalError: If the file is malformed or columns are missing.
+        DataInputError: If the file is missing, malformed, or columns are missing.
+        FileSystemError: If reading the file fails due to an OS I/O error.
     """
-    if not csv_path.exists():
-        raise FatalError(f'CSV file not found: {csv_path}')
+    if not csv_path.exists() or not csv_path.is_file():
+        raise DataInputError(f'CSV file not found: {csv_path}')
 
     mapping: dict[str, str] = {}
 
@@ -46,13 +47,13 @@ def load_csv_mapping(csv_path: Path, id_column: str, value_column: str, delimite
         reader = csv.DictReader(content.splitlines(), delimiter=delimiter)
 
         if reader.fieldnames is None:
-            raise FatalError(f'CSV file is empty or has no header: {csv_path}')
+            raise DataInputError(f'CSV file is empty or has no header: {csv_path}')
 
         if id_column not in reader.fieldnames:
-            raise FatalError(f'CSV column "{id_column}" not found in {csv_path}. Available columns: {", ".join(reader.fieldnames)}')
+            raise DataInputError(f'CSV column "{id_column}" not found in {csv_path}. Available columns: {", ".join(reader.fieldnames)}')
 
         if value_column not in reader.fieldnames:
-            raise FatalError(f'CSV column "{value_column}" not found in {csv_path}. Available columns: {", ".join(reader.fieldnames)}')
+            raise DataInputError(f'CSV column "{value_column}" not found in {csv_path}. Available columns: {", ".join(reader.fieldnames)}')
 
         for row in reader:
             aid = row.get(id_column, '').strip()
@@ -64,9 +65,11 @@ def load_csv_mapping(csv_path: Path, id_column: str, value_column: str, delimite
             mapping[aid] = value
 
     except UnicodeDecodeError as e:
-        raise FatalError(f'Failed to read CSV file (encoding error): {e}')
+        raise DataInputError(f'Failed to read CSV file (encoding error): {e}') from e
     except csv.Error as e:
-        raise FatalError(f'Failed to parse CSV file: {e}')
+        raise DataInputError(f'Failed to parse CSV file: {e}') from e
+    except OSError as e:
+        raise FileSystemError(f'Failed to read CSV file "{csv_path}": {e}') from e
 
     return mapping
 
@@ -108,7 +111,7 @@ def manipulate_attributes(
     value: str | None,
     csv_mapping: dict[str, str] | None,
     dry_run: bool,
-) -> None:
+) -> int:
     """Orchestrate bulk attribute manipulation across artifacts in a section.
 
     Args:
@@ -120,6 +123,9 @@ def manipulate_attributes(
         value: Attribute value (None defaults to 'TBD' for add).
         csv_mapping: Optional ID-to-value mapping from CSV.
         dry_run: If True, print planned changes without modifying files.
+
+    Returns:
+        Number of extraction errors encountered during artifact extraction.
     """
     # --- Validation pass ---
 
@@ -131,16 +137,16 @@ def manipulate_attributes(
             break
 
     if target_record is None:
-        raise FatalError(f'Input section "{section}" not found in configuration')
+        raise ConfigurationError(f'Input section "{section}" not found in configuration')
 
     if target_record.driver not in _ATTR_EDIT_DRIVERS:
-        raise FatalError(
+        raise ConfigurationError(
             f'Section "{section}" uses driver "{target_record.driver}". '
             'Only the "obsidian" and "simple-markdown" drivers are supported for attribute manipulation.'
         )
 
     if target_record.driver == 'simple-markdown' and target_type == 'field':
-        raise FatalError(
+        raise ConfigurationError(
             f'Section "{section}" uses driver "simple-markdown", which has no inline fields. Use --type attr.'
         )
 
@@ -149,11 +155,11 @@ def manipulate_attributes(
     if name is None:
         # Metamodel-driven add: add all mandatory attributes
         if config.metamodel is None:
-            raise FatalError('Cannot add mandatory attributes without a metamodel. Either specify --name or configure a metamodel in your project.')
+            raise ConfigurationError('Cannot add mandatory attributes without a metamodel. Either specify --name or configure a metamodel in your project.')
         attr_names = _get_mandatory_attributes(config.metamodel, target_record.default_atype)
         if not attr_names:
             pprint(f'[yellow]No mandatory attributes found in metamodel for type "{target_record.default_atype}"[/yellow]')
-            return
+            return 0
         # For metamodel-driven add, always use TBD
         value = 'TBD'
     else:
@@ -184,10 +190,10 @@ def manipulate_attributes(
 
     if not section_artifacts:
         pprint(f'[yellow]No artifacts found in section "{section}"[/yellow]')
-        return
+        return len(errors)
 
     # --- Computation pass ---
-    extractor = EXTRACTORS[target_record.driver](config, target_record, config.metamodel)
+    extractor = get_extractor_class(target_record.driver, target_record.name)(config, target_record, config.metamodel)
 
     # Group artifacts by file
     by_file: dict[str, list[Artifact]] = defaultdict(list)
@@ -256,7 +262,7 @@ def manipulate_attributes(
                 lg.error(msg)
 
         if write_errors:
-            raise FatalError('One or more files could not be written; see logs for details')
+            raise FileSystemError('One or more files could not be written; see logs for details')
     # --- Summary ---
     if dry_run:
         summary = f'\n[bold]Summary: {modified_count} artifacts would be modified, {skipped_count} skipped'
@@ -267,6 +273,7 @@ def manipulate_attributes(
         summary += f', {unmatched_count} unmatched in CSV'
     summary += '[/bold]'
     pprint(summary)
+    return len(errors)
 
 
 class _SkipSentinel:

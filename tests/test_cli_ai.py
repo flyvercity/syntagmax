@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 from click.testing import CliRunner
 
 from syntagmax.cli import rms
+from syntagmax.errors import ExitCode
 
 
 # Minimal valid task file content for test setup
@@ -285,7 +286,7 @@ def test_cli_verify_amend_child_validation_failure(
             ['-f', str(config_file), 'ai', 'verify', str(task_file), '--amend'],
         )
 
-    assert result.exit_code == 1
+    assert result.exit_code == ExitCode.DATA_ERROR
     assert 'Child artifact integrity check failed' in result.output
 
 
@@ -421,7 +422,7 @@ def test_cli_verify_command_missing_prompt_placeholder(mock_config_cls, tmp_path
          '--command', 'echo hello'],
     )
 
-    assert result.exit_code == 1
+    assert result.exit_code == ExitCode.USAGE_ERROR
     assert '{prompt}' in result.output
 
 
@@ -441,5 +442,5 @@ def test_cli_verify_command_and_agent_mutual_exclusivity(tmp_path: Path):
          '--agent', 'claude', '--command', 'echo {prompt}'],
     )
 
-    assert result.exit_code == 1
+    assert result.exit_code == ExitCode.USAGE_ERROR
     assert 'mutually exclusive' in result.output

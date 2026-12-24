@@ -4,32 +4,109 @@
 # Created: 2025-03-29
 # Description: Syntagmax Requirement Management System (RMS) CLI Tool.
 
+import errno
 import logging as lg
-import sys
 import os
+import sys
 import traceback
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
-from importlib.metadata import version
 
 import click
 from rich.console import Console
 from rich.logging import RichHandler
+from rich.markup import escape as escape_markup
 
-import syntagmax.utils as u
 import syntagmax.json_output as jo
-from syntagmax.config import Params
-from syntagmax.errors import RMSException, FatalError
-from syntagmax.main import process, public_steps
-from syntagmax.init_cmd import init_project, init_example, ExampleInitError
-from syntagmax.cli_publish import publish
+import syntagmax.utils as u
+from syntagmax.cli_ai import ai
 from syntagmax.cli_change import change
 from syntagmax.cli_edit import edit
-from syntagmax.cli_tools import trace, mcp, schema, ci
-from syntagmax.cli_ai import ai
+from syntagmax.cli_publish import publish
+from syntagmax.cli_tools import ci, mcp, schema, trace
+from syntagmax.config import Params
+from syntagmax.errors import (
+    ExitCode,
+    FatalError,
+    InterruptedExecutionError,
+    RMSException,
+    WarningsPromotedError,
+)
+from syntagmax.init_cmd import init_example, init_project
+from syntagmax.main import process, public_steps
 
 
-@click.group(help='RMS Entry Point')
+def _is_silent() -> bool:
+    """Return True if console display level was configured to `silent`."""
+    return any(isinstance(h, RichHandler) and h.level > lg.CRITICAL for h in lg.getLogger().handlers)
+
+
+def _print_fatal_error(err: FatalError) -> None:
+    """Render all messages from a FatalError to the active console."""
+    if len(err.errors) == 1:
+        u.pprint(f'[red]Error: {escape_markup(err.errors[0])}[/red]')
+    else:
+        u.pprint(f'[red]{len(err.errors)} errors:[/red]')
+        for msg in err.errors:
+            u.pprint(f'[red]  - {escape_markup(msg)}[/red]')
+
+
+class SyntagmaxGroup(click.Group):
+    """Click Group that maps all Syntagmax and OS error classes to distinct exit codes."""
+
+    def invoke(self, ctx: click.Context) -> Any:
+        try:
+            return super().invoke(ctx)
+        except KeyboardInterrupt as e:
+            raise InterruptedExecutionError('Interrupted.') from e
+
+    def main(self, *args: Any, standalone_mode: bool = True, **kwargs: Any) -> Any:
+        from syntagmax.log_utils import _cleanup_logging
+
+        try:
+            return super().main(*args, standalone_mode=standalone_mode, **kwargs)
+        except (InterruptedExecutionError, KeyboardInterrupt):
+            if not _is_silent():
+                u.pprint('[yellow]Interrupted.[/yellow]')
+            if standalone_mode:
+                sys.exit(int(ExitCode.INTERRUPTED))
+            raise
+        except FatalError as e:
+            if not _is_silent():
+                _print_fatal_error(e)
+            if standalone_mode:
+                sys.exit(int(e.exit_code))
+            raise
+        except RMSException as e:
+            if not _is_silent():
+                u.pprint(f'[red]Error: {escape_markup(str(e))}[/red]')
+            if standalone_mode:
+                sys.exit(int(e.exit_code))
+            raise
+        except OSError as e:
+            if e.errno == errno.EPIPE:
+                if standalone_mode:
+                    sys.exit(int(ExitCode.IO_ERROR))
+                raise
+            if not _is_silent():
+                u.pprint(f'[red]I/O error: {escape_markup(str(e))}[/red]')
+            if standalone_mode:
+                sys.exit(int(ExitCode.IO_ERROR))
+            raise
+        except Exception as e:
+            if not _is_silent():
+                u.pprint(f'[red]Internal error: {escape_markup(str(e))}[/red]')
+                traceback.print_exc()
+            if standalone_mode:
+                sys.exit(int(ExitCode.INTERNAL_ERROR))
+            raise
+        finally:
+            _cleanup_logging()
+            u.use_stderr(False)
+
+
+@click.group(cls=SyntagmaxGroup, help='RMS Entry Point')
 @click.version_option(version('syntagmax'))
 @click.pass_context
 @click.option('--log', 'log_level', type=click.Choice(['debug', 'info', 'warning', 'error', 'silent'], case_sensitive=False),
@@ -80,20 +157,22 @@ def rms(ctx: click.Context, **kwargs: dict[str, Any]):
 
 @rms.result_callback()
 @click.pass_context
-def process_result(ctx, result, **kwargs):
-    from syntagmax.log_utils import get_warnings_handler, _cleanup_logging
+def process_result(ctx: click.Context, result: Any, **kwargs: Any):
+    from syntagmax.log_utils import _cleanup_logging, get_warnings_handler
 
     handler = get_warnings_handler()
     warnings = list(handler.warnings) if handler else []
+    wae_active = bool(kwargs.get('warnings_as_errors') or handler)
     _cleanup_logging()
 
-    # Check both CLI flag and handler presence (config may have enabled WAE)
-    if (kwargs.get('warnings_as_errors') or handler) and warnings:
-        raise FatalError(warnings)
-
-    # `analyze` returns its error count; a positive count makes the process fail (CI gating).
+    # Commands returning a positive integer error count fail with VALIDATION_ERROR (1).
+    # Domain validation errors take precedence over promoted warnings.
     if isinstance(result, int) and not isinstance(result, bool) and result > 0:
-        ctx.exit(1)
+        ctx.exit(int(ExitCode.VALIDATION_ERROR))
+
+    # Check both CLI flag and handler presence (config may have enabled WAE).
+    if wae_active and warnings:
+        raise WarningsPromotedError(warnings)
 
 
 @rms.command(help='Initialize a new Syntagmax project')
@@ -103,11 +182,7 @@ def init(ctx: click.Context, example: bool):
     cwd = ctx.obj.get('cwd') if ctx.obj else None
 
     if example:
-        try:
-            target = init_example(cwd)
-        except ExampleInitError as e:
-            raise click.ClickException(str(e))
-
+        target = init_example(cwd)
         u.pprint(f'[green]Wrote the example project to {target}.[/green]')
         u.pprint('Next steps:')
         u.pprint('  syntagmax --render-tree analyze')
@@ -128,7 +203,6 @@ def init(ctx: click.Context, example: bool):
 @click.option('--output', default=None, help='Report output file or "console" for stdout (default: <output_path>/report.md, or report.json with --json)')
 @click.argument('step', type=click.Choice(public_steps()), default='metrics')
 def analyze(obj: Params, allow_dirty_worktree: bool, suppress_tracing: bool, tasks: bool, output: str | None, step: str):
-
     obj['allow_dirty_worktree'] = allow_dirty_worktree
     obj['suppress_tracing'] = suppress_tracing
     obj['tasks'] = tasks
@@ -174,21 +248,7 @@ rms.add_command(ai)
 
 
 def main():
-    try:
-        rms()
-
-    except FatalError as e:
-        u.pprint(f'[red]{len(e.errors)} fatal error(s): {e.errors[0]}[/red]')
-        sys.exit(1)
-
-    except RMSException as e:
-        u.pprint(f'[red]Failed: {e}[/red]')
-        sys.exit(2)
-
-    except Exception as e:
-        u.pprint(f'[red]Failed: {e}[/red]')
-        traceback.print_exc()
-        sys.exit(3)
+    rms()
 
 
 if __name__ == '__main__':

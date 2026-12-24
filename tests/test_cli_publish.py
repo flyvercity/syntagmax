@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 from click.testing import CliRunner
 from syntagmax.cli import rms
 from syntagmax.cli_publish import _copy_manifest_images, _run_pandoc_conversion
+from syntagmax.errors import ExitCode
 
 
 def test_copy_manifest_images_none():
@@ -191,7 +192,7 @@ def test_publish_record_not_found(tmp_path):
 
 
 @patch("syntagmax.pandoc.check_pandoc", return_value=False)
-def test_publish_pandoc_not_found_warning(mock_check, tmp_path):
+def test_publish_pandoc_not_found_exits_external_tool_error(mock_check, tmp_path):
     dot_syntagmax = tmp_path / '.syntagmax'
     dot_syntagmax.mkdir()
     cfg = dot_syntagmax / 'config.toml'
@@ -204,8 +205,8 @@ def test_publish_pandoc_not_found_warning(mock_check, tmp_path):
 
     runner = CliRunner()
     result = runner.invoke(rms, ['--cwd', str(tmp_path), 'publish', '--all', '--docx'])
-    assert result.exit_code == 0
-    assert "Warning: pandoc not found in PATH" in result.output
+    assert result.exit_code == ExitCode.EXTERNAL_TOOL_ERROR
+    assert "pandoc executable not found in PATH" in result.output
 
 
 def test_publish_invalid_record_name(tmp_path):
@@ -259,6 +260,5 @@ def test_publish_docx_template_missing_raises_fatal(mock_check, tmp_path):
 
     runner = CliRunner()
     result = runner.invoke(rms, ['--cwd', str(tmp_path), 'publish', '--all', '--docx', '--docx-template', 'nonexistent.docx'])
-    assert result.exit_code != 0
-    assert result.exception is not None
-    assert "DOCX template not found" in str(result.exception)
+    assert result.exit_code == ExitCode.CONFIG_ERROR
+    assert "DOCX template not found" in result.output

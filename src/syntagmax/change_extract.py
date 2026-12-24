@@ -10,7 +10,7 @@ from pathlib import Path
 
 from syntagmax.blocks import FileRecord
 from syntagmax.config import Config, InputRecord
-from syntagmax.extract import EXTRACTORS
+from syntagmax.extract import get_extractor_class
 
 lg = logging.getLogger(__name__)
 
@@ -178,7 +178,7 @@ def extract_blocks_at_revision(
             continue
 
         # Create extractor with the worktree config and remapped record
-        extractor_cls = EXTRACTORS[remapped.driver]
+        extractor_cls = get_extractor_class(remapped.driver, remapped.name)
         extractor = extractor_cls(wt_config, remapped, config.metamodel)
 
         file_records: list[FileRecord] = []

@@ -187,7 +187,7 @@ def renumber_artifacts(config: Config, atype: str | None = None, dry_run: bool =
         lg.warning(f'Duplicate valid IDs found: {dup_list}')
 
     if not dry_run:
-        from syntagmax.extract import EXTRACTORS
+        from syntagmax.extract import get_extractor_class
 
         # Perform updates grouped by file
         for loc_file, updates in updates_by_file.items():
@@ -195,7 +195,7 @@ def renumber_artifacts(config: Config, atype: str | None = None, dry_run: bool =
             record = updates[0][0].record
             if record:
                 driver = record.driver
-                extractor = EXTRACTORS[driver](config, record, config.metamodel)
+                extractor = get_extractor_class(driver, record.name)(config, record, config.metamodel)
                 if hasattr(extractor, 'update_artifacts'):
                     # Efficient bulk update
                     extractor.update_artifacts(loc_file, updates)

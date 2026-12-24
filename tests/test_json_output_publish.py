@@ -8,15 +8,14 @@ from click.testing import CliRunner
 
 from json_helpers import make_project
 from syntagmax.cli import rms
-from syntagmax.errors import FatalError
+from syntagmax.errors import ExitCode
 
 
 def test_publish_json_rejected_before_config_loading(tmp_path: Path):
-    # No project at all: the --json error must win over the missing-config error.
+    # No project at all: the --json usage error must win over the missing-config error.
     result = CliRunner().invoke(rms, ['--json', '--cwd', str(tmp_path), 'publish', '--all'])
-    assert result.exit_code != 0
-    assert isinstance(result.exception, FatalError)
-    assert '--json' in str(result.exception)
+    assert result.exit_code == ExitCode.USAGE_ERROR
+    assert '--json' in result.output
 
 
 def test_publish_json_rejected_in_valid_project(tmp_path: Path):
@@ -25,14 +24,14 @@ def test_publish_json_rejected_in_valid_project(tmp_path: Path):
     result = CliRunner().invoke(
         rms, ['--json', '--no-git', '--cwd', str(project), '-f', '.syntagmax/config.toml', 'publish', '--all', '--output', str(out)]
     )
-    assert result.exit_code != 0
-    assert isinstance(result.exception, FatalError)
+    assert result.exit_code == ExitCode.USAGE_ERROR
+    assert '--json' in result.output
     assert not out.exists()
 
 
 def test_publish_without_json_still_works_input_validation(tmp_path: Path):
     result = CliRunner().invoke(rms, ['--cwd', str(tmp_path), 'publish'])
-    assert result.exit_code == 1  # "Either RECORD names or --all" - unchanged
+    assert result.exit_code == ExitCode.USAGE_ERROR
 
 
 def test_json_ignored_by_init(tmp_path: Path):

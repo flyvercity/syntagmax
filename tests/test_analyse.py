@@ -666,7 +666,14 @@ def test_all_validator_errors_are_structured_with_metadata(dummy_config):
         'artifacts': {
             'REQ': {
                 'attributes': {
-                    'id': {'name': 'id', 'presence': 'mandatory', 'multiple': False, 'type_info': {'type': 'string'}, 'schema': 'REQ-{num:3}', 'condition': None},
+                    'id': {
+                        'name': 'id',
+                        'presence': 'mandatory',
+                        'multiple': False,
+                        'type_info': {'type': 'string'},
+                        'schema': 'REQ-{num:3}',
+                        'condition': None,
+                    },
                     'owner': {'name': 'owner', 'presence': 'mandatory', 'multiple': False, 'type_info': {'type': 'string'}},
                 }
             }
@@ -699,7 +706,18 @@ def test_analyse_tree_structure_error_is_structured(dummy_config):
     ReportError with the STRUCTURE category and default severity."""
     mm = {
         'artifacts': {
-            'REQ': {'attributes': {'id': {'name': 'id', 'presence': 'mandatory', 'multiple': False, 'type_info': {'type': 'string'}, 'schema': None, 'condition': None}}},
+            'REQ': {
+                'attributes': {
+                    'id': {
+                        'name': 'id',
+                        'presence': 'mandatory',
+                        'multiple': False,
+                        'type_info': {'type': 'string'},
+                        'schema': None,
+                        'condition': None,
+                    }
+                }
+            },
         }
     }
     dummy_config.metamodel = mm

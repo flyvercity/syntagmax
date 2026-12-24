@@ -27,6 +27,16 @@ EXTRACTORS = {
 }
 
 
+def get_extractor_class(driver: str, record_name: str | None = None):
+    if driver not in EXTRACTORS:
+        from syntagmax.errors import ConfigurationError
+
+        ctx = f' in input record "{record_name}"' if record_name else ''
+        supported = ', '.join(sorted(EXTRACTORS))
+        raise ConfigurationError(f'Unknown driver "{driver}"{ctx}. Supported drivers: {supported}')
+    return EXTRACTORS[driver]
+
+
 def print_artifact(artifact: Artifact):
     pprint(f'[magenta]{artifact.driver}[/magenta] :: [cyan]{artifact.atype}[/cyan] :: [green]{artifact.aid}[/green] (parents: {len(artifact.pids)})')
 
@@ -36,7 +46,7 @@ def extract(config: Config, errors) -> list[Artifact]:
 
     for record in config.input_records():
         lg.debug(f'Processing record: {record.name} ({record.driver})')
-        extractor = EXTRACTORS[record.driver](config, record, config.metamodel)
+        extractor = get_extractor_class(record.driver, record.name)(config, record, config.metamodel)
         record_artifacts, record_errors = extractor.extract()
         artifacts.extend(record_artifacts)
         errors.extend(ReportError(message=err, category=CAT_EXTRACTION, input_record=record.name) for err in record_errors)

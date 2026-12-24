@@ -135,7 +135,7 @@ The `analyze` command is the primary way to process your project. It supports a 
 syntagmax analyze [STEP]
 ```
 
-The command exits with code `1` when the report contains errors (and `0` otherwise), so it can be used to gate CI pipelines.
+The command exits with code `1` when the report contains validation errors (and `0` otherwise), while configuration, usage, Git, plugin, or I/O failures exit with their own distinct exit codes (see [Error Behaviour and Exit Codes](docs/reference/exit-codes.md)), so CI pipelines can distinguish requirement findings from operational failures.
 
 ### Target Steps
 
@@ -759,6 +759,27 @@ The global configuration file is located at:
 - `~/.config/syntagmax/config.toml` (default)
 
 Set `SYNTAGMAX_HOME` to override the default global configuration directory.
+
+## Error Behaviour and Exit Codes
+
+Syntagmax uses distinct numerical exit codes for each non-successful failure class so CI workflows, scripts, and tooling wrappers can reliably distinguish domain validation errors from CLI usage, configuration, Git, plugin, or external tool failures:
+
+| Code | Class | Summary |
+|-----:|-------|---------|
+| `0` | `OK` | Success |
+| `1` | `VALIDATION_ERROR` | Artifact, extraction, schema, or traceability validation errors |
+| `2` | `USAGE_ERROR` | Invalid CLI syntax, option value, or flag combination |
+| `65` | `DATA_ERROR` | Malformed runtime input data (CSV, impact task) or directory precondition failure |
+| `66` | `GIT_ERROR` | Git repository, worktree, revision, or baseline tagging failure |
+| `69` | `EXTERNAL_TOOL_ERROR` | External tool (`pandoc` or AI agent) missing, timed out, or failed |
+| `70` | `INTERNAL_ERROR` | Internal software error or incomplete installation |
+| `74` | `IO_ERROR` | Filesystem read/write or permission error |
+| `76` | `PLUGIN_ERROR` | Plugin discovery, loading, or hook contract/execution failure |
+| `77` | `WARNINGS_ERROR` | Warnings promoted to fatal error (`--warnings-as-errors`) |
+| `78` | `CONFIG_ERROR` | Configuration, metamodel, publish config, or target section/driver error |
+| `130` | `INTERRUPTED` | Interrupted by user (`Ctrl+C` / `SIGINT`) |
+
+For full details, command-by-command exit code matrices, precedence rules, `--json` / `--log silent` stream behaviour, and CI scripting examples, see [docs/reference/exit-codes.md](docs/reference/exit-codes.md).
 
 ## AI Commands
 
