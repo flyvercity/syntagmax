@@ -25,17 +25,14 @@ def pprint(what: str):
 
 
 def load_config_or_exit(obj, config_file) -> 'Config':
-    """
-    Safely load project configuration or exit with code 1 if the configuration file is missing.
-    """
-    import sys
+    """Safely load project configuration or raise ConfigurationError if missing."""
     from pathlib import Path
     from syntagmax.config import Config
+    from syntagmax.errors import ConfigurationError
 
     cfg_path = Path(config_file)
-    if not cfg_path.exists():
-        pprint(f'[red]Error: Configuration file "{cfg_path}" does not exist.[/red]')
-        sys.exit(1)
+    if not cfg_path.is_file():
+        raise ConfigurationError(f'Configuration file "{cfg_path}" does not exist.')
 
     return Config(obj, cfg_path)
 

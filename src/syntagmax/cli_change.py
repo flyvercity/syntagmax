@@ -3,14 +3,14 @@
 # Author: Boris Resnick
 # Description: Syntagmax CLI - Change analysis commands.
 
-import sys
 from pathlib import Path
 
 import click
 
-import syntagmax.utils as u
 import syntagmax.json_output as jo
+import syntagmax.utils as u
 from syntagmax.config import Params
+from syntagmax.errors import GitError
 
 
 def _read_file_safe(base_path: Path, rel_path: str) -> str | None:
@@ -97,6 +97,7 @@ def change():
 @click.option('--include-non-artifact', is_flag=True, help='Include non-artifact text block changes')
 @click.option('--single', is_flag=True, help='Generate a single consolidated report across all input records')
 @click.option('--summary', is_flag=True, help='Generate abbreviated summary report (no content)')
+@click.option('-f', '--config-file', type=click.Path(), default=None, help='Path to config file')
 def change_report(
     obj: Params,
     base: str,
@@ -105,6 +106,7 @@ def change_report(
     include_non_artifact: bool,
     single: bool,
     summary: bool,
+    config_file: str | None,
 ):
     from datetime import datetime, timezone
     from syntagmax.change_worktree import (
@@ -134,14 +136,14 @@ def change_report(
     import git
 
     json_mode = jo.is_json(obj)
-    config = u.load_config_or_exit(obj, obj['config_file'])
+    effective_config = config_file or obj['config_file']
+    config = u.load_config_or_exit(obj, effective_config)
 
     # Open repo
     try:
         repo = git.Repo(config.base_dir(), search_parent_directories=True)
     except (git.InvalidGitRepositoryError, git.NoSuchPathError) as e:
-        u.pprint(f'[red]Error: Not a git repository: {e}[/red]')
-        sys.exit(1)
+        raise GitError(f'Not a git repository: {e}') from e
 
     # Pre-flight checks
     check_git_version(repo)
@@ -331,7 +333,8 @@ def change_report(
 @click.option('-m', '--message', default='Baseline created by Syntagmax', help='Tag annotation message')
 @click.option('--force', is_flag=True, help='Overwrite existing tags')
 @click.option('--dry-run', is_flag=True, help='Preview actions without creating tags')
-def change_baseline(obj: Params, tag_name: str, message: str, force: bool, dry_run: bool):
+@click.option('-f', '--config-file', type=click.Path(), default=None, help='Path to config file')
+def change_baseline(obj: Params, tag_name: str, message: str, force: bool, dry_run: bool, config_file: str | None):
     from syntagmax.change_baseline import (
         discover_repos,
         check_repos_clean,
@@ -340,7 +343,8 @@ def change_baseline(obj: Params, tag_name: str, message: str, force: bool, dry_r
         create_baseline_tag,
     )
 
-    config = u.load_config_or_exit(obj, obj['config_file'])
+    effective_config = config_file or obj['config_file']
+    config = u.load_config_or_exit(obj, effective_config)
 
     # Discover repos from all input records
     repos = discover_repos(config.input_records(), config.base_dir())

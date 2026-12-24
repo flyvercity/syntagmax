@@ -8,7 +8,7 @@ import gettext
 import logging
 from pathlib import Path
 
-from syntagmax.errors import FatalError
+from syntagmax.errors import ConfigurationError
 
 lg = logging.getLogger(__name__)
 
@@ -36,7 +36,7 @@ def setup_i18n(language: str) -> gettext.NullTranslations:
     global _translations
 
     if language not in SUPPORTED_LANGUAGES:
-        raise FatalError(
+        raise ConfigurationError(
             f"Unsupported language '{language}'. "
             f"Supported languages: {', '.join(SUPPORTED_LANGUAGES)}"
         )

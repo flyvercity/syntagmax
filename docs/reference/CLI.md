@@ -15,7 +15,7 @@ The CLI is invoked as `syntagmax`. All commands share a set of global options th
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `--log LEVEL` | Choice: `debug`, `info`, `warning`, `error`, `silent` | `info` | Set console log verbosity |
-| `--warnings-as-errors / --no-warnings-as-errors` | Flag | off | Treat warnings as fatal errors (non-zero exit) |
+| `--warnings-as-errors / --no-warnings-as-errors` | Flag | off | Treat warnings as fatal errors (exit code `77` when no higher-priority error occurred) |
 | `--render-tree` | Flag | off | Include the artifact tree in the analysis report |
 | `--cwd PATH` | Path | current dir | Change the working directory before executing |
 | `--no-git` | Flag | off | Skip git history extraction |
@@ -110,7 +110,7 @@ With the global `--json` flag the report is written as JSON (`report.json`) inst
 
 #### Exit status
 
-The report (or console output) and the summary line are produced first. The process then exits with code `1` if the report contains errors, and `0` otherwise. Errors suppressed by `--suppress-tracing` do not count. Warnings do not affect the exit code unless `--warnings-as-errors` is active.
+The report (or console output) and the summary line are produced first. The process then exits with code `1` (`VALIDATION_ERROR`) if the report contains errors, and `0` otherwise. Errors suppressed by `--suppress-tracing` do not count. Warnings do not affect the exit code unless `--warnings-as-errors` is active (in which case a warning-only run exits with code `77`; validation errors `1` take precedence over `77`). See [Exit Codes Reference](exit-codes.md).
 
 #### Examples
 
@@ -144,7 +144,7 @@ Publish project inputs to structured Markdown documents, with optional DOCX/PDF 
 syntagmax publish [OPTIONS] [RECORDS...]
 ```
 
-> The global `--json` flag is not supported by `publish` (a published document is Markdown, not a report); the command fails with an error.
+> The global `--json` flag is not supported by `publish` (a published document is Markdown, not a report); the command fails with exit code `2` (`USAGE_ERROR`). If duplicate explicit block IDs or extraction errors occur, Markdown is written first and `publish` exits with code `1` (`VALIDATION_ERROR`). If `--docx` or `--pdf` is requested and Pandoc is missing or conversion fails, `publish` exits with code `69` (`EXTERNAL_TOOL_ERROR`).
 
 #### Arguments
 
@@ -906,12 +906,22 @@ syntagmax ci --target gitlab install publish
 
 ## Exit Codes
 
-| Code | Condition |
-|------|-----------|
-| 0 | Success |
-| 1 | Fatal error (configuration parse failure, missing required files), or `analyze` finished with errors in the report |
-| 2 | RMS processing error |
-| 3 | Unexpected error |
+Each non-successful failure class returns a distinct numerical exit code. For the complete specification, command-by-command matrix, and scripting patterns, see the [Error Behaviour and Exit Codes Reference](exit-codes.md).
+
+| Code | Class | Condition |
+|-----:|-------|-----------|
+| `0` | `OK` | Success |
+| `1` | `VALIDATION_ERROR` | Domain/artifact validation or extraction errors (`analyze`, `publish`, `trace`, `edit attrs`, `edit identification`, `mcp run`) |
+| `2` | `USAGE_ERROR` | Invalid CLI syntax, bad option value, or incompatible flag combination |
+| `65` | `DATA_ERROR` | Malformed runtime input data (CSV, impact task), failed post-edit integrity check, or non-empty `init --example` directory |
+| `66` | `GIT_ERROR` | Git repository, worktree, revision, or baseline tagging failure |
+| `69` | `EXTERNAL_TOOL_ERROR` | External executable (`pandoc` or AI agent) not found, timed out, or exited non-zero |
+| `70` | `INTERNAL_ERROR` | Unhandled internal software error or incomplete installation |
+| `74` | `IO_ERROR` | Filesystem read/write or permission error |
+| `76` | `PLUGIN_ERROR` | Plugin discovery, import, missing hook, or hook execution/contract failure |
+| `77` | `WARNINGS_ERROR` | Warnings promoted to fatal error via `--warnings-as-errors` / `warnings_as_errors = true` |
+| `78` | `CONFIG_ERROR` | Missing or invalid configuration, metamodel, publish config, DOCX template, AI agent registry, or target section/driver |
+| `130` | `INTERRUPTED` | Interrupted by user (`Ctrl+C` / `SIGINT`) |
 
 ---
 
@@ -929,7 +939,7 @@ syntagmax ci --target gitlab install publish
 
 ```
 syntagmax
-├── init
+├── init [--example]
 ├── analyze [STEP]
 ├── publish [RECORDS...]
 ├── trace
@@ -937,12 +947,14 @@ syntagmax
 │   ├── report
 │   └── baseline
 ├── edit
-│   ├── renumber [CONFIG_PATH]
+│   ├── identification [CONFIG_PATH]
 │   ├── attrs
 │   └── markers
 │       └── renumber [CONFIG_PATH]
+├── ai
+│   └── verify TASK_FILE
 ├── mcp
-│   └── run CONFIG_PATH
+│   └── run [CONFIG_PATH]
 ├── schema
 │   ├── publish
 │   └── config

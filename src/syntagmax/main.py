@@ -7,7 +7,7 @@
 import logging as lg
 
 from syntagmax.config import Config
-from syntagmax.errors import FatalError
+from syntagmax.errors import InternalError
 from syntagmax.report import Report
 
 from syntagmax.extract import extract, build_artifact_map
@@ -71,11 +71,11 @@ def process(requested_step, config: Config) -> Report:
                 artifacts_list = extract(config, errors)
             case 'build_artifact_map':
                 if artifacts_list is None:
-                    raise FatalError(f'Artifacts list not initialized for step {step}')
+                    raise InternalError(f'Artifacts list not initialized for step {step}')
                 artifacts = build_artifact_map(artifacts_list, errors)
             case 'metrics':
                 if artifacts is None:
-                    raise FatalError(f'Artifacts not initialized for step {step}')
+                    raise InternalError(f'Artifacts not initialized for step {step}')
                 report.metrics = calculate_metrics(config, artifacts, errors)
 
                 req_type = config.metrics.requirement_type
@@ -92,7 +92,7 @@ def process(requested_step, config: Config) -> Report:
                             report.metrics_by_input.append((record_name, per_input_metrics))
             case 'impact':
                 if artifacts is None:
-                    raise FatalError(f'Artifacts not initialized for step {step}')
+                    raise InternalError(f'Artifacts not initialized for step {step}')
                 report.impact = perform_impact_analysis(config, artifacts, errors)
                 # Task generation is an internal post-processing phase of impact
                 if config.impact.tasks_enabled:
@@ -101,7 +101,7 @@ def process(requested_step, config: Config) -> Report:
                     report.tasks_summary = generate_tasks(config, artifacts, errors, report.impact)
             case _:
                 if artifacts is None:
-                    raise FatalError(f'Artifacts not initialized for step {step}')
+                    raise InternalError(f'Artifacts not initialized for step {step}')
                 STEPS[step](config, artifacts, errors)
 
     if config.params['render_tree']:

@@ -9,7 +9,7 @@ import logging as lg
 
 from lark import Lark, Transformer, indenter
 
-from syntagmax.errors import FatalError
+from syntagmax.errors import ConfigurationError
 from syntagmax.id_utils import count_num_macros
 
 
@@ -205,7 +205,7 @@ def load_metamodel(model_filename: Path, errors, validate=True):
         errors.append(f'Error loading metamodel: {e}')
 
     if errors:
-        raise FatalError(errors)
+        raise ConfigurationError(errors)
 
     artifact_defs = {a['artifact_name']: a for a in metamodel if a['type'] == 'artifact'}
     trace_rules = {}
@@ -222,7 +222,7 @@ def load_metamodel(model_filename: Path, errors, validate=True):
     if validate:
         validate_metamodel(metamodel, errors)
         if errors:
-            raise FatalError(errors)
+            raise ConfigurationError(errors)
 
     _precompute_truthy_values(metamodel)
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import click
 
 import syntagmax.utils as u
-from syntagmax.config import Config, Params
+from syntagmax.config import Params
 
 
 @click.command(help='Export traceability matrix as CSV/TSV')
@@ -20,7 +20,7 @@ from syntagmax.config import Config, Params
 @click.option('--flat', is_flag=True, help='Combine multiple linked IDs into semicolon-separated values')
 @click.option('--delimiter', default=None, help='Column delimiter (default: "," or "\\t" for .tsv files)')
 @click.option('--output', default=None, help='Output file path (use "console" for stdout). Default: <output_path>/trace/trace-<child>-<parent>-<date>.csv')
-@click.option('-f', '--config-file', type=click.Path(), default='.syntagmax/config.toml')
+@click.option('-f', '--config-file', type=click.Path(), default=None, help='Path to config file')
 def trace(
     obj: Params,
     child: str,
@@ -30,7 +30,7 @@ def trace(
     flat: bool,
     delimiter: str | None,
     output: str,
-    config_file: Path,
+    config_file: str | None,
 ):
     from syntagmax.extract import extract, build_artifact_map
     from syntagmax.tree import populate_pids, build_tree
@@ -40,7 +40,8 @@ def trace(
     from syntagmax import json_output as jo
 
     json_mode = jo.is_json(obj)
-    config = u.load_config_or_exit(obj, config_file)
+    effective_config = config_file or obj['config_file']
+    config = u.load_config_or_exit(obj, effective_config)
     errors: list[str] = []
 
     # Run pipeline manually to retain access to ArtifactMap
@@ -99,7 +100,7 @@ def trace(
             jo.emit(jo.envelope('trace', **matrix.to_dict()), output)
             if output != 'console':
                 u.pprint(f'[green]Trace matrix written to {output} ({len(matrix.records)} records)[/green]')
-            return
+            return len(errors)
 
         # Determine delimiter
         if delimiter is not None:
@@ -119,6 +120,8 @@ def trace(
             output_path.write_text(csv_output, encoding='utf-8')
             u.pprint(f'[green]Trace matrix written to {output_path} ({len(matrix.records)} records)[/green]')
 
+    return len(errors)
+
 
 @click.group(help='MCP Server Management')
 def mcp():
@@ -127,15 +130,16 @@ def mcp():
 
 @mcp.command(help='Run the MCP server')
 @click.pass_obj
-@click.argument('config_path', type=click.Path(exists=True))
+@click.argument('config_path', type=click.Path(), default=None, required=False)
 @click.option('--host', default='127.0.0.1', help='Host for SSE')
 @click.option('--port', default=8000, help='Port for SSE')
 @click.option('--sse-path', default='/', help='Path for SSE stream')
 @click.option('--transport', default='stdio', type=click.Choice(['stdio', 'sse']), help='MCP transport to use')
-def run(obj: Params, config_path: str, host: str, port: int, sse_path: str, transport: str):
+def run(obj: Params, config_path: str | None, host: str, port: int, sse_path: str, transport: str):
     from syntagmax.mcp.server import run_mcp_server
 
-    configurator = Config(obj, Path(config_path))
+    effective_config = config_path or obj['config_file']
+    configurator = u.load_config_or_exit(obj, effective_config)
     run_mcp_server(configurator, host, port, sse_path, transport)
 
 

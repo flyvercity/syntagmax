@@ -14,7 +14,7 @@ from pathlib import Path
 
 import git
 
-from syntagmax.errors import FatalError
+from syntagmax.errors import GitError
 
 lg = logging.getLogger(__name__)
 
@@ -27,7 +27,7 @@ def check_git_version(repo: git.Repo) -> None:
 
     if major < 2 or (major == 2 and minor < 5):
         version_str = '.'.join(str(v) for v in version_info)
-        raise FatalError(
+        raise GitError(
             f'Git version {version_str} is too old. '
             f'Worktree support requires git >= 2.5.'
         )
@@ -52,7 +52,7 @@ def check_worktrees_gitignored(repo: git.Repo, worktree_base: Path) -> None:
     try:
         repo.git.check_ignore(worktree_dir)
     except git.GitCommandError:
-        raise FatalError(
+        raise GitError(
             f'The path {worktree_dir} is not ignored by git. '
             f'Please add "{worktree_dir}" to your .gitignore file '
             'to prevent worktree contents from being committed.'
@@ -84,7 +84,7 @@ def validate_records_in_repo(repo: git.Repo, input_records) -> None:
 
     if outside:
         records_list = '\n'.join(outside)
-        raise FatalError(
+        raise GitError(
             'All input records must belong to the same Git repository.\n'
             f'Repository root: {repo_root}\n'
             f'The following input records are outside the repository:\n'
@@ -105,7 +105,7 @@ def resolve_revision(repo: git.Repo, rev_str: str) -> str:
         commit = repo.commit(rev_str)
         return commit.hexsha
     except (git.BadName, ValueError, git.GitCommandError) as e:
-        raise FatalError(
+        raise GitError(
             f"Cannot resolve revision '{rev_str}': {e}"
         )
 
@@ -125,7 +125,10 @@ def create_worktree(
         remove_worktree(repo, target_path)
 
     lg.debug(f'Creating worktree for {revision[:12]} at {target_path}')
-    repo.git.worktree('add', '--detach', str(target_path), revision)
+    try:
+        repo.git.worktree('add', '--detach', str(target_path), revision)
+    except git.GitCommandError as e:
+        raise GitError(f'Failed to create git worktree at {target_path} for revision {revision[:12]}: {e}') from e
     return target_path
 
 

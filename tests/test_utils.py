@@ -35,16 +35,16 @@ def test_load_config_or_exit_success(tmp_path):
     assert config.base_dir().resolve() == tmp_path.resolve()
 
 
-def test_load_config_or_exit_failure(capsys):
-    """Test load_config_or_exit exits with code 1 and prints error when file is missing."""
+def test_load_config_or_exit_failure():
+    """Test load_config_or_exit raises ConfigurationError (exit code 78) when file is missing."""
     import pytest
+    from syntagmax.errors import ConfigurationError, ExitCode
     from syntagmax.utils import load_config_or_exit
     from syntagmax.params import Params
 
     params = Params(config_file='nonexistent_config.toml')
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(ConfigurationError) as excinfo:
         load_config_or_exit(params, 'nonexistent_config.toml')
 
-    assert excinfo.value.code == 1
-    captured = capsys.readouterr()
-    assert 'Error: Configuration file "nonexistent_config.toml" does not exist.' in captured.out
+    assert excinfo.value.exit_code == ExitCode.CONFIG_ERROR
+    assert 'Configuration file "nonexistent_config.toml" does not exist.' in str(excinfo.value)

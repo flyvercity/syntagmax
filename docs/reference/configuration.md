@@ -495,7 +495,7 @@ Controls console log verbosity and warning behaviour.
 | Field | Required | Default | Description |
 |-------|----------|---------|-------------|
 | `log_level` | No | `info` | Console log verbosity. Accepted values: `debug`, `info`, `warning`, `error`, `silent`. Case-insensitive. |
-| `warnings_as_errors` | No | `false` | When `true`, any warning emitted during execution causes a non-zero exit code. |
+| `warnings_as_errors` | No | `false` | When `true`, any warning emitted during an otherwise error-free run causes exit code `77` (`WARNINGS_ERROR`; see [Exit Codes Reference](exit-codes.md)). |
 
 The log level can also be set via the `--log` CLI flag, which takes precedence over the config file value:
 

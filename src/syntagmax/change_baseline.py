@@ -11,7 +11,7 @@ from pathlib import Path
 import git
 
 from syntagmax.config import InputRecord
-from syntagmax.errors import FatalError
+from syntagmax.errors import GitError
 
 lg = logging.getLogger(__name__)
 
@@ -66,10 +66,10 @@ def discover_repos(input_records: list[InputRecord], base_dir: Path) -> dict[Pat
         repos[repo_root] = repo
 
     if errors:
-        raise FatalError(errors)
+        raise GitError(errors)
 
     if not repos:
-        raise FatalError(['No git repositories discovered from input records.'])
+        raise GitError(['No git repositories discovered from input records.'])
 
     return repos
 
@@ -89,7 +89,7 @@ def check_repos_clean(repos: dict[Path, git.Repo]) -> None:
 
     if dirty:
         repos_list = '\n'.join(f'  - {d}' for d in dirty)
-        raise FatalError([f'Cannot create baseline: the following repositories have uncommitted changes:\n{repos_list}'])
+        raise GitError([f'Cannot create baseline: the following repositories have uncommitted changes:\n{repos_list}'])
 
 
 def validate_tag_name(tag_name: str, pattern: str | None) -> None:
@@ -107,7 +107,7 @@ def validate_tag_name(tag_name: str, pattern: str | None) -> None:
 
     compiled = re.compile(pattern)
     if not compiled.fullmatch(tag_name):
-        raise FatalError([f'Tag name "{tag_name}" does not match the configured pattern "{pattern}".'])
+        raise GitError([f'Tag name "{tag_name}" does not match the configured pattern "{pattern}".'])
 
 
 def check_tag_exists(tag_name: str, repos: dict[Path, git.Repo], force: bool) -> None:
@@ -136,7 +136,7 @@ def check_tag_exists(tag_name: str, repos: dict[Path, git.Repo], force: bool) ->
                 lg.warning(f'Tag "{tag_name}" already exists in {repo_root_str} (currently at {old_commit}). Will overwrite with --force.')
         else:
             repos_list = '\n'.join(f'  - {r}' for r in existing)
-            raise FatalError([f'Tag "{tag_name}" already exists in the following repositories:\n{repos_list}\nUse --force to overwrite.'])
+            raise GitError([f'Tag "{tag_name}" already exists in the following repositories:\n{repos_list}\nUse --force to overwrite.'])
 
 
 def create_baseline_tag(
@@ -179,7 +179,7 @@ def create_baseline_tag(
             # Rollback: delete tags created in this run
             lg.error(f'Failed to create tag "{tag_name}" in {repo_root}: {e}')
             _rollback_tags(tag_name, tagged)
-            raise FatalError([f'Failed to create tag "{tag_name}" in {repo_root}: {e}. Rolled back tags in {len(tagged)} previously tagged repo(s).'])
+            raise GitError([f'Failed to create tag "{tag_name}" in {repo_root}: {e}. Rolled back tags in {len(tagged)} previously tagged repo(s).'])
 
     return [(root, repo.head.commit.hexsha[:7]) for root, repo in tagged]
 

@@ -14,7 +14,7 @@ from syntagmax.config import Config, InputRecord
 from syntagmax.params import Params
 from syntagmax.report import ReportError
 
-from syntagmax.extract import extract, build_artifact_map, EXTRACTORS
+from syntagmax.extract import extract, build_artifact_map, get_extractor_class
 from syntagmax.tree import build_tree, populate_pids
 from syntagmax.analyse import analyse_tree
 from syntagmax.extractors.extractor import Extractor
@@ -229,14 +229,14 @@ def create_project(path: str | Path) -> Path:
     """
     import shutil
 
-    from syntagmax.errors import FatalError
+    from syntagmax.errors import DataInputError
     from syntagmax.init_cmd import init_project
 
     target = Path(path).resolve()
     if target == target.parent:
-        raise FatalError('Cannot scaffold a Syntagmax project at a filesystem root')
+        raise DataInputError('Cannot scaffold a Syntagmax project at a filesystem root')
     if (target / '.syntagmax' / 'config.toml').exists() or (target / 'config.toml').exists():
-        raise FatalError(f'A Syntagmax project already exists at {target}')
+        raise DataInputError(f'A Syntagmax project already exists at {target}')
 
     syntagmax_dir = target / '.syntagmax'
     syntagmax_preexisting = syntagmax_dir.exists()
@@ -498,7 +498,7 @@ class Session:
 
     def _extractor_for_record(self, record: InputRecord) -> Extractor:
         """Instantiate the driver's extractor for an input record."""
-        return EXTRACTORS[record.driver](self._config, record, self._config.metamodel)
+        return get_extractor_class(record.driver, record.name)(self._config, record, self._config.metamodel)
 
     def _resolve_artifact(self, aid: str) -> Artifact:
         """Return the internal :class:`Artifact` for ``aid`` or raise."""
@@ -604,5 +604,5 @@ class Session:
         opt in report an empty set.
         """
         record = self._resolve_record(driver_or_record)
-        extractor_cls = EXTRACTORS[record.driver]
+        extractor_cls = get_extractor_class(record.driver, record.name)
         return set(extractor_cls.WRITE_CAPABILITIES)

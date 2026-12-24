@@ -10,7 +10,7 @@ import re
 from typing import Optional
 from syntagmax.blocks import BlockTree, InputBlock, FileRecord, TextBlock, ArtifactBlock, ErrorBlock, Block
 from syntagmax.config import Config, InputRecord
-from syntagmax.extract import EXTRACTORS
+from syntagmax.extract import get_extractor_class
 from syntagmax.artifact import Artifact, FileLocation
 from syntagmax.metamodel import is_attribute_mandatory
 from syntagmax.publish_config import (
@@ -56,7 +56,7 @@ def build_block_tree(config: Config) -> tuple[BlockTree, list[str]]:
     tree = BlockTree()
 
     for record in config.input_records():
-        extractor = EXTRACTORS[record.driver](config, record, config.metamodel)
+        extractor = get_extractor_class(record.driver, record.name)(config, record, config.metamodel)
         sorted_paths = sorted(record.filepaths, key=lambda p: p.relative_to(record.record_base).as_posix())
 
         input_block = InputBlock(name=record.name)

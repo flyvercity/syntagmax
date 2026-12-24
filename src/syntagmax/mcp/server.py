@@ -3,7 +3,7 @@ from mcp.server.fastmcp import FastMCP
 from syntagmax.extract import extract, build_artifact_map
 from syntagmax.tree import build_tree, populate_pids
 from syntagmax.analyse import analyse_tree
-from syntagmax.errors import FatalError
+from syntagmax.errors import ValidationFailureError
 
 
 class SyntagmaxMCPServer:
@@ -23,7 +23,7 @@ class SyntagmaxMCPServer:
         analyse_tree(self.config, artifacts, errors)
 
         if errors:
-            raise FatalError(errors)
+            raise ValidationFailureError(errors)
 
         self.artifacts = artifacts
         lg.info(f'Loaded {len(self.artifacts)} artifacts.')

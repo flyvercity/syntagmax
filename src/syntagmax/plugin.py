@@ -17,7 +17,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from syntagmax.blocks import Block, BlockTree
-from syntagmax.errors import FatalError
+from syntagmax.errors import FatalError, PluginError
 
 
 class PluginConfig(BaseModel):
@@ -67,7 +67,7 @@ def load_plugin(plugin_config: PluginConfig, root_dir: Path) -> ModuleType:
     elif plugin_config.source == 'package':
         return _load_package_plugin(name)
     else:
-        raise FatalError(f'Plugin "{name}": unknown source "{plugin_config.source}"')
+        raise PluginError(f'Plugin "{name}": unknown source "{plugin_config.source}"')
 
 
 def _load_local_plugin(name: str, root_dir: Path) -> ModuleType:
@@ -84,7 +84,7 @@ def _load_local_plugin(name: str, root_dir: Path) -> ModuleType:
     if package_init.is_file():
         return _load_module_from_file(name, package_init)
 
-    raise FatalError(f'Plugin "{name}": local plugin not found. Expected "{single_file}" or "{package_init}"')
+    raise PluginError(f'Plugin "{name}": local plugin not found. Expected "{single_file}" or "{package_init}"')
 
 
 def _load_module_from_file(name: str, filepath: Path) -> ModuleType:
@@ -94,7 +94,7 @@ def _load_module_from_file(name: str, filepath: Path) -> ModuleType:
     try:
         spec = importlib.util.spec_from_file_location(module_name, filepath)
         if spec is None or spec.loader is None:
-            raise FatalError(f'Plugin "{name}": failed to create module spec from "{filepath}"')
+            raise PluginError(f'Plugin "{name}": failed to create module spec from "{filepath}"')
 
         module = importlib.util.module_from_spec(spec)
         sys.modules[module_name] = module
@@ -104,7 +104,7 @@ def _load_module_from_file(name: str, filepath: Path) -> ModuleType:
         raise
     except Exception as e:
         lg.debug(f'Plugin "{name}" load error:\n{traceback.format_exc()}')
-        raise FatalError(f'Plugin "{name}": failed to load from "{filepath}": {e}')
+        raise PluginError(f'Plugin "{name}": failed to load from "{filepath}": {e}')
 
 
 def _load_package_plugin(name: str) -> ModuleType:
@@ -113,10 +113,10 @@ def _load_package_plugin(name: str) -> ModuleType:
         eps = importlib.metadata.entry_points(group='syntagmax.plugins', name=name)
         ep_list = list(eps)
     except Exception as e:
-        raise FatalError(f'Plugin "{name}": error querying entry-points: {e}')
+        raise PluginError(f'Plugin "{name}": error querying entry-points: {e}')
 
     if not ep_list:
-        raise FatalError(
+        raise PluginError(
             f'Plugin "{name}": no package entry-point found in group "syntagmax.plugins". Ensure the plugin package is installed in the current environment.'
         )
 
@@ -126,7 +126,7 @@ def _load_package_plugin(name: str) -> ModuleType:
         module = ep.load()
     except Exception as e:
         lg.debug(f'Plugin "{name}" load error:\n{traceback.format_exc()}')
-        raise FatalError(f'Plugin "{name}": failed to load package entry-point: {e}')
+        raise PluginError(f'Plugin "{name}": failed to load package entry-point: {e}')
 
     # entry_points().load() may return a module or an object; we need a module
     if not isinstance(module, ModuleType):
@@ -135,7 +135,10 @@ def _load_package_plugin(name: str) -> ModuleType:
             actual_module = sys.modules.get(module.__module__)
             if actual_module:
                 return actual_module
-        raise FatalError(f'Plugin "{name}": entry-point did not resolve to a module. Ensure the entry-point value points to a module, not a function or class.')
+        raise PluginError(
+            f'Plugin "{name}": entry-point did not resolve to a module. '
+            'Ensure the entry-point value points to a module, not a function or class.'
+        )
 
     return module
 
@@ -196,10 +199,10 @@ def run_block_transforms(plugins: list[LoadedPlugin], tree: BlockTree, config) -
             raise
         except Exception as e:
             lg.debug(f'Plugin "{plugin.name}" transform_blocks error:\n{traceback.format_exc()}')
-            raise FatalError(f'Plugin "{plugin.name}": transform_blocks raised an exception: {e}')
+            raise PluginError(f'Plugin "{plugin.name}": transform_blocks raised an exception: {e}')
 
         if not isinstance(result, BlockTree):
-            raise FatalError(f'Plugin "{plugin.name}": transform_blocks must return a BlockTree instance, got {type(result).__name__}')
+            raise PluginError(f'Plugin "{plugin.name}": transform_blocks must return a BlockTree instance, got {type(result).__name__}')
 
         tree = result
 
@@ -225,13 +228,13 @@ def find_plugin_by_name(plugins: list[LoadedPlugin], name: str) -> LoadedPlugin:
 
     available = [p.name for p in plugins]
     if available:
-        raise FatalError(
+        raise PluginError(
             f'Plugin "{name}" not found among enabled plugins. '
             f'Available: {", ".join(available)}. '
             f'Check that the plugin is declared in [[plugin]] and enabled in config.toml.'
         )
     else:
-        raise FatalError(
+        raise PluginError(
             f'Plugin "{name}" not found. No plugins are configured or enabled in config.toml. '
             f'Ensure the plugin is declared in a [[plugin]] block and enabled.'
         )
@@ -249,7 +252,7 @@ def run_trace_export(plugin: LoadedPlugin, matrix, config) -> None:
         FatalError: If the plugin does not have an export_trace hook or if it raises.
     """
     if not hasattr(plugin.module, 'export_trace'):
-        raise FatalError(f'Plugin "{plugin.name}" does not implement the export_trace hook')
+        raise PluginError(f'Plugin "{plugin.name}" does not implement the export_trace hook')
 
     lg.info(f'Running export_trace for plugin "{plugin.name}"')
 
@@ -259,7 +262,7 @@ def run_trace_export(plugin: LoadedPlugin, matrix, config) -> None:
         raise
     except Exception as e:
         lg.debug(f'Plugin "{plugin.name}" export_trace error:\n{traceback.format_exc()}')
-        raise FatalError(f'Plugin "{plugin.name}": export_trace raised an exception: {e}')
+        raise PluginError(f'Plugin "{plugin.name}": export_trace raised an exception: {e}')
 
 
 def run_markdown_transforms(plugins: list[LoadedPlugin], markdown: str, config) -> str:
@@ -288,10 +291,10 @@ def run_markdown_transforms(plugins: list[LoadedPlugin], markdown: str, config) 
             raise
         except Exception as e:
             lg.debug(f'Plugin "{plugin.name}" transform_markdown error:\n{traceback.format_exc()}')
-            raise FatalError(f'Plugin "{plugin.name}": transform_markdown raised an exception: {e}')
+            raise PluginError(f'Plugin "{plugin.name}": transform_markdown raised an exception: {e}')
 
         if not isinstance(result, str):
-            raise FatalError(f'Plugin "{plugin.name}": transform_markdown must return a str instance, got {type(result).__name__}')
+            raise PluginError(f'Plugin "{plugin.name}": transform_markdown must return a str instance, got {type(result).__name__}')
 
         markdown = result
 
@@ -317,7 +320,7 @@ def run_pre_filter(plugin: LoadedPlugin, tree: BlockTree, config) -> BlockTree:
                     an exception or returns an invalid type.
     """
     if not hasattr(plugin.module, 'filter_block'):
-        raise FatalError(f'Plugin "{plugin.name}" does not implement the filter_block hook')
+        raise PluginError(f'Plugin "{plugin.name}" does not implement the filter_block hook')
 
     lg.info(f'Running filter_block for plugin "{plugin.name}"')
 
@@ -331,13 +334,13 @@ def run_pre_filter(plugin: LoadedPlugin, tree: BlockTree, config) -> BlockTree:
                     raise
                 except Exception as e:
                     lg.debug(f'Plugin "{plugin.name}" filter_block error:\n{traceback.format_exc()}')
-                    raise FatalError(f'Plugin "{plugin.name}": filter_block raised an exception in file "{file_record.path}": {e}')
+                    raise PluginError(f'Plugin "{plugin.name}": filter_block raised an exception in file "{file_record.path}": {e}')
 
                 if result is None:
                     continue
 
                 if not isinstance(result, Block):
-                    raise FatalError(
+                    raise PluginError(
                         f'Plugin "{plugin.name}": filter_block must return a Block instance or None, got {type(result).__name__} in file "{file_record.path}"'
                     )
 

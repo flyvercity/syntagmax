@@ -36,7 +36,7 @@ updated = session.edit('REQ-001', fields={'status': 'retired'})
 print(updated.fields.get('status'))
 ```
 
-The facade adds no HTTP or async concepts and remains fully synchronous. `FatalError` and `RMSException` propagate unchanged out of `open_project` and every `Session` method; the facade never swallows them, preserving the fatal-config contract.
+The facade adds no HTTP or async concepts and remains fully synchronous. `FatalError` and `RMSException` (including typed subclasses such as `ConfigurationError`, `PluginError`, `DataInputError`, and `FileSystemError`, each carrying an `exit_code` from `syntagmax.errors.ExitCode`; see [Exit Codes Reference](exit-codes.md)) propagate unchanged out of `open_project` and every `Session` method; the facade never swallows them, preserving the fatal-config contract.
 
 ---
 
