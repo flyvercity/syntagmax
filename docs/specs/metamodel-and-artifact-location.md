@@ -2,7 +2,7 @@
 generated-by: "Plan Spec"
 source: docs/seed/metamodel-and-artifact-location.md
 generated-at: 2026-12-25T11:05:00+02:00
-status: critiqued
+status: split
 critiqued-revision: 599d6a9
 ---
 
