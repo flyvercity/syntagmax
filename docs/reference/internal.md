@@ -545,23 +545,25 @@ On startup, the server runs the full analysis pipeline (through `analyse_tree`) 
 ```mermaid
 flowchart LR
     subgraph Severity
-        Accumulate["Accumulated errors<br/>(list[str])"]
-        Fatal["FatalError<br/>(halts immediately)"]
-        RMS["RMSException<br/>(command failure)"]
+        Accumulate["Accumulated errors<br/>(list[ReportError])"]
+        TypedFatal["Typed FatalError subclasses<br/>(halts immediately)"]
+        Internal["Unhandled Exception<br/>(software bug)"]
     end
 
-    Accumulate -->|"reported in Report"| Output
-    Fatal -->|"exit code 1"| Output
-    RMS -->|"exit code 2"| Output
+    Accumulate -->|"reported first, then exit 1"| Output
+    TypedFatal -->|"class-specific exit code (65–78)"| Output
+    Internal -->|"exit code 70 + traceback"| Output
 ```
 
-**Three severity levels:**
+**Three severity tiers:**
 
-| Level | Mechanism | When Used |
-|-------|-----------|-----------|
-| **Accumulated** | Appended to `errors: list[str]` | Validation failures, missing parents, extraction warnings |
-| **Fatal** | `raise FatalError(errors)` | Config parse failure, metamodel load failure, plugin load failure |
-| **Exception** | `raise RMSException(msg)` | Unrecoverable processing errors |
+| Level | Mechanism | Exit Code | When Used |
+|-------|-----------|-----------|-----------|
+| **Accumulated** | Appended to `errors: list[ReportError]` | `1` (`VALIDATION_ERROR`) | Validation failures, missing parents, duplicate IDs, extraction errors |
+| **Typed Fatal** | `raise ConfigurationError` / `GitError` / `PluginError` / `DataInputError` / `ExternalToolError` / `FileSystemError` / `WarningsPromotedError` | `65`–`78` (per class) | Config/metamodel failure (`78`), plugin failure (`76`), I/O failure (`74`), promoted warnings (`77`), external tool failure (`69`), Git failure (`66`), input data failure (`65`) |
+| **Internal** | Unhandled `Exception` or `InternalError` | `70` (`INTERNAL_ERROR`) | Unexpected bugs or incomplete package installation |
+
+All typed fatal exceptions subclass `FatalError` (which subclasses `RMSException`) in `src/syntagmax/errors.py`, preserving backward compatibility for library callers catching `FatalError` while attaching distinct `ExitCode` values for the CLI (`SyntagmaxGroup`). Full details live in [`docs/reference/exit-codes.md`](exit-codes.md).
 
 Design principle: the system accumulates as many errors as possible per run (to give the user a full picture) rather than failing on the first error. Fatal errors are reserved for conditions where continued execution would be meaningless.
 

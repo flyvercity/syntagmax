@@ -5,14 +5,12 @@
 # Description: CLI commands for AI-assisted operations.
 
 import logging as lg
-import sys
 from pathlib import Path
 
 import click
 import git
 
 import syntagmax.utils as u
-from syntagmax.config import Config, Params
 from syntagmax.ai import (
     ImpactTaskInfo,
     invoke_agent,
@@ -24,6 +22,8 @@ from syntagmax.ai import (
     validate_child_post_edit,
     validate_task_post_edit,
 )
+from syntagmax.config import Config, Params
+from syntagmax.errors import DataInputError, ExternalToolError
 
 
 @click.group(help='AI-assisted commands')
@@ -32,7 +32,7 @@ def ai():
 
 
 @ai.command(help='Verify an impact task using an AI agent')
-@click.argument('task_file', type=click.Path(exists=True))
+@click.argument('task_file', type=click.Path())
 @click.option('--agent', default=None, help='Override the default agent')
 @click.option('--command', 'command_pattern', default=None,
               help='Ad-hoc agent command pattern (must contain {prompt}). Mutually exclusive with --agent.')
@@ -41,10 +41,12 @@ def ai():
 @click.pass_obj
 def verify(obj: Params, task_file: str, agent: str | None, command_pattern: str | None, amend: bool):
     """Verify an impact task using an AI agent."""
-    # Validate mutual exclusivity
+    # Validate CLI options first (UsageError -> exit code 2)
     if agent and command_pattern:
-        u.pprint('[red]Error: --agent and --command are mutually exclusive.[/red]')
-        sys.exit(1)
+        raise click.UsageError('--agent and --command are mutually exclusive.')
+
+    if command_pattern is not None and '{prompt}' not in command_pattern:
+        raise click.UsageError('--command pattern must contain {prompt} placeholder.')
 
     config = u.load_config_or_exit(obj, obj['config_file'])
 
@@ -56,13 +58,12 @@ def verify(obj: Params, task_file: str, agent: str | None, command_pattern: str 
 
     # Validate: must be an impact task
     if not task_info.task_id.startswith('TASK-IMPACT-'):
-        u.pprint(f'[red]Error: Unsupported task type. Only TASK-IMPACT-* tasks are supported (got "{task_info.task_id}").[/red]')
-        sys.exit(1)
+        raise DataInputError(f'Unsupported task type. Only TASK-IMPACT-* tasks are supported (got "{task_info.task_id}").')
 
     # Validate: must be open
     if task_info.status != 'open':
         u.pprint(f'[yellow]Task is not open (status: {task_info.status}). Nothing to verify.[/yellow]')
-        sys.exit(0)
+        return
 
     # Warn if repo is dirty
     _warn_if_dirty(config)
@@ -75,10 +76,7 @@ def verify(obj: Params, task_file: str, agent: str | None, command_pattern: str 
     lg.debug(f'Child paths: repo_root={child_paths.repo_root}, relative={child_paths.relative_path}')
 
     # Resolve agent: --command bypasses registry lookup
-    if command_pattern:
-        if '{prompt}' not in command_pattern:
-            u.pprint('[red]Error: --command pattern must contain {prompt} placeholder.[/red]')
-            sys.exit(1)
+    if command_pattern is not None:
         agent_name = 'custom'
         agent_config = {'command': command_pattern, 'description': 'ad-hoc command'}
     else:
@@ -114,16 +112,14 @@ def verify(obj: Params, task_file: str, agent: str | None, command_pattern: str 
     exit_code = invoke_agent(agent_config, prompt, working_dir=config.base_dir())
 
     if exit_code != 0:
-        u.pprint(f'[red]Agent exited with code {exit_code}. Aborting verification.[/red]')
-        sys.exit(1)
+        raise ExternalToolError(f'Agent exited with code {exit_code}. Aborting verification.')
 
     # Post-edit validation
     is_valid, message = validate_task_post_edit(task_path, task_info.task_id)
 
     if not is_valid:
-        u.pprint(f'[red]Agent produced invalid output: {message}[/red]')
         u.pprint('[yellow]Task file may be corrupted. Use `git checkout` to recover if needed.[/yellow]')
-        sys.exit(1)
+        raise DataInputError(f'Agent produced invalid output: {message}')
 
     # Report result
     # Re-read to check final status and whether amendment was applied
@@ -138,9 +134,8 @@ def verify(obj: Params, task_file: str, agent: str | None, command_pattern: str 
     if amend and amendment_applied:
         child_valid, child_message = validate_child_post_edit(Path(child_paths.absolute_path))
         if not child_valid:
-            u.pprint(f'[red]Child artifact integrity check failed: {child_message}[/red]')
             u.pprint('[yellow]Use `git checkout -- <child_file>` to recover if needed.[/yellow]')
-            sys.exit(1)
+            raise DataInputError(f'Child artifact integrity check failed: {child_message}')
 
     if final_status == 'closed':
         if amend and amendment_applied:

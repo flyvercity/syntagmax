@@ -97,7 +97,7 @@ def resolve_docx_template(pub_config: 'PublishConfig', record_name: str, config_
     Raises:
         FatalError: If a configured template path does not exist.
     """
-    from syntagmax.errors import FatalError
+    from syntagmax.errors import ConfigurationError
 
     docx_tmpl = pub_config.docx_template
 
@@ -109,7 +109,7 @@ def resolve_docx_template(pub_config: 'PublishConfig', record_name: str, config_
                 return None
             resolved = config_root / override
             if not resolved.exists():
-                raise FatalError([f'DOCX template not found: {resolved} (override for record "{record_name}")'])
+                raise ConfigurationError([f'DOCX template not found: {resolved} (override for record "{record_name}")'])
             return resolved
 
         # Step 2: Check default-template
@@ -118,7 +118,7 @@ def resolve_docx_template(pub_config: 'PublishConfig', record_name: str, config_
                 return None
             resolved = config_root / docx_tmpl.default_template
             if not resolved.exists():
-                raise FatalError([f'DOCX template not found: {resolved} (default-template)'])
+                raise ConfigurationError([f'DOCX template not found: {resolved} (default-template)'])
             return resolved
 
     # Step 3: Fall back to bundled template

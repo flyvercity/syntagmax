@@ -798,7 +798,9 @@ class TestComputeTagReplacement:
 
 
 class TestRenumberWarningsAndConsoleOutputs:
-    def test_nonexistent_section_error(self, params, tmp_path, capsys):
+    def test_nonexistent_section_error(self, params, tmp_path):
+        from syntagmax.errors import ConfigurationError
+
         project_dir, config_file = _make_project(
             tmp_path,
             """
@@ -814,9 +816,8 @@ class TestRenumberWarningsAndConsoleOutputs:
             {},
         )
         config = Config(params=params, config_filename=config_file)
-        renumber_markers(config, section='nonexistent')
-        captured = capsys.readouterr()
-        assert 'Error: Section "nonexistent" not found or has no markers configured.' in captured.out
+        with pytest.raises(ConfigurationError, match='Section "nonexistent" not found or has no markers configured.'):
+            renumber_markers(config, section='nonexistent')
 
     def test_no_input_records_with_markers(self, params, tmp_path, capsys):
         project_dir, config_file = _make_project(

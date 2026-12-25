@@ -17,11 +17,11 @@ import json
 from dataclasses import dataclass, field
 
 from benedict import benedict
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError as PydanticValidationError, field_validator
 
 from syntagmax.params import Params
 from syntagmax.metamodel import load_metamodel
-from syntagmax.errors import FatalError
+from syntagmax.errors import ConfigurationError, FileSystemError
 from syntagmax.plugin import PluginConfig
 
 
@@ -307,16 +307,23 @@ class Config:
                 lg.info(f'Loading global configuration from {global_config_path}')
                 global_data = tomllib.loads(global_config_path.read_text(encoding='utf-8'))
                 config_data.merge(global_data)
+        except OSError as e:
+            raise FileSystemError(f'Failed to read global config "{global_config_path}": {e}') from e
         except Exception as e:
             errors.append(f'Failed to load global config: {e}')
-            raise FatalError(errors)
+            raise ConfigurationError(errors) from e
 
-        try:
-            # Project config
-            project_data = tomllib.loads(config_file.read_text(encoding='utf-8'))
-            config_data.merge(project_data)
-        except Exception as exc:
-            errors.append(f'Failed to load project config: {exc}')
+        if not config_file.exists() or not config_file.is_file():
+            errors.append(f'Configuration file "{config_file}" does not exist.')
+        else:
+            try:
+                # Project config
+                project_data = tomllib.loads(config_file.read_text(encoding='utf-8'))
+                config_data.merge(project_data)
+            except OSError as exc:
+                raise FileSystemError(f'Failed to read project config "{config_file}": {exc}') from exc
+            except Exception as exc:
+                errors.append(f'Failed to load project config: {exc}')
 
         # Early log level resolution to prevent INFO leakage
         from syntagmax.log_utils import configure_log_display, WarningsAsErrorsHandler, set_warnings_handler
@@ -343,9 +350,17 @@ class Config:
             lg.debug(f'Configuration file contents: {json_config}')
 
         if errors:
-            raise FatalError(errors)
+            raise ConfigurationError(errors)
 
-        config_model = ConfigFile.model_validate(config_data)
+        try:
+            config_model = ConfigFile.model_validate(config_data)
+        except PydanticValidationError as exc:
+            validation_errors = []
+            for err in exc.errors():
+                loc = '.'.join(str(part) for part in err.get('loc', ()))
+                msg = err.get('msg', str(exc))
+                validation_errors.append(f'Invalid configuration{f" at `{loc}`" if loc else ""}: {msg}')
+            raise ConfigurationError(validation_errors or [str(exc)]) from exc
 
         lg.debug(f'Root directory: {root_dir}. Base directory: {config_model.base}')
 
@@ -405,7 +420,7 @@ class Config:
             inject_task_metamodel(self.metamodel, self.impact)
 
         if errors:
-            raise FatalError(errors)
+            raise ConfigurationError(errors)
 
         # Load plugins
         from syntagmax.plugin import load_plugins
@@ -489,7 +504,7 @@ class Config:
             )
 
         if errors:
-            raise FatalError(errors)
+            raise ConfigurationError(errors)
 
         for input_record in self._input_records:
             lg.info(f'Input record: {input_record.name}')

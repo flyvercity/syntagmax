@@ -19,7 +19,7 @@ import yaml
 import git as gitmodule
 from jinja2 import Environment, FileSystemLoader
 
-from syntagmax.errors import FatalError
+from syntagmax.errors import ConfigurationError, DataInputError, ExternalToolError, FileSystemError
 
 lg = logging.getLogger(__name__)
 
@@ -29,25 +29,32 @@ def load_agent_registry(config) -> dict:
     if config.ai.agents_file:
         custom_path = config.root_dir() / config.ai.agents_file
         if not custom_path.exists():
-            raise FatalError(f'Custom agents file not found: {custom_path}')
+            raise ConfigurationError(f'Custom agents file not found: {custom_path}')
         lg.info(f'Loading custom agent registry from {custom_path}')
-        data = yaml.safe_load(custom_path.read_text(encoding='utf-8'))
+        try:
+            raw_text = custom_path.read_text(encoding='utf-8')
+        except OSError as e:
+            raise FileSystemError(f'Failed to read custom agents file {custom_path}: {e}') from e
+        try:
+            data = yaml.safe_load(raw_text)
+        except yaml.YAMLError as e:
+            raise ConfigurationError(f'Invalid YAML in custom agents file {custom_path}: {e}') from e
     else:
         resource_path = importlib.resources.files('syntagmax.resources').joinpath('agents.yaml')
         lg.debug('Loading default agent registry from package resources')
         data = yaml.safe_load(resource_path.read_text(encoding='utf-8'))
 
-    if not data or 'agents' not in data:
-        raise FatalError('Invalid agent registry: missing "agents" key')
+    if not data or not isinstance(data, dict) or 'agents' not in data:
+        raise ConfigurationError('Invalid agent registry: missing "agents" key')
 
     return data['agents']
 
 
 def resolve_agent(registry: dict, agent_name: str) -> dict:
-    """Look up agent by name, raise FatalError if not found."""
+    """Look up agent by name, raise ConfigurationError if not found."""
     if agent_name not in registry:
         available = ', '.join(sorted(registry.keys()))
-        raise FatalError(f"Unknown agent '{agent_name}'. Available agents: {available}")
+        raise ConfigurationError(f"Unknown agent '{agent_name}'. Available agents: {available}")
     return registry[agent_name]
 
 
@@ -189,13 +196,20 @@ _FIELD_RE = re.compile(r'^- \*\*(.+?):\*\*\s*(.+)$', re.MULTILINE)
 def parse_impact_task(task_path: Path) -> ImpactTaskInfo:
     """Parse an impact task file and extract all metadata.
 
-    Raises FatalError if the file cannot be parsed or is missing required fields.
+    Raises DataInputError if the file is missing, cannot be parsed, or is missing required fields.
     """
-    content = task_path.read_text(encoding='utf-8')
+    if not task_path.exists() or not task_path.is_file():
+        raise DataInputError(f'Task file not found: {task_path}')
+
+    try:
+        content = task_path.read_text(encoding='utf-8')
+    except OSError as e:
+        raise FileSystemError(f'Cannot read task file {task_path}: {e}') from e
+
     frontmatter = _parse_frontmatter(content)
 
     if frontmatter is None:
-        raise FatalError(f'Task file has no valid frontmatter: {task_path}')
+        raise DataInputError(f'Task file has no valid frontmatter: {task_path}')
 
     task_id = frontmatter.get('id', '')
     status = frontmatter.get('status', '')
@@ -234,7 +248,7 @@ def parse_impact_task(task_path: Path) -> ImpactTaskInfo:
         missing.append('Child File')
 
     if missing:
-        raise FatalError(f'Impact task missing required fields: {", ".join(missing)}')
+        raise DataInputError(f'Impact task missing required fields: {", ".join(missing)}')
 
     return ImpactTaskInfo(
         task_id=task_id,
@@ -341,7 +355,7 @@ def invoke_agent(agent_config: dict, prompt: str, working_dir: Path) -> int:
         return result.returncode
     except FileNotFoundError:
         executable = shlex.split(command_pattern)[0]
-        raise FatalError(f"Agent executable '{executable}' not found on PATH.")
+        raise ExternalToolError(f"Agent executable '{executable}' not found on PATH.")
     finally:
         if prompt_path and os.path.exists(prompt_path):
             os.unlink(prompt_path)

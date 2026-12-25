@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from syntagmax.config import ConfigFile, MetricsConfig, ImpactConfig, AiConfig
+from syntagmax.errors import DataInputError, ExitCode
 
 
 def get_desc(field: Any) -> str:
@@ -154,7 +155,7 @@ def init_project(cwd: str | None = None) -> None:
         example_file.write_text(EXAMPLE_ARTIFACT_CONTENT, encoding='utf-8')
 
 
-class ExampleInitError(Exception):
+class ExampleInitError(DataInputError):
     """Raised when the demo project cannot be written."""
 
 
@@ -214,7 +215,10 @@ def init_example(cwd: str | None = None) -> Path:
     source = get_example_root()
 
     if source is None:
-        raise ExampleInitError('The packaged example project is missing; the Syntagmax installation looks incomplete.')
+        raise ExampleInitError(
+            'The packaged example project is missing; the Syntagmax installation looks incomplete.',
+            exit_code=int(ExitCode.INTERNAL_ERROR),
+        )
 
     created: list[Path] = []
 

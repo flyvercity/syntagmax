@@ -203,9 +203,10 @@ class TestPublishCLIWithPandoc:
         formats_called = {call[0][2] for call in mock_convert.call_args_list}
         assert formats_called == {'docx', 'pdf'}
 
-    def test_pandoc_not_found_exits_cleanly(self, project_dir):
+    def test_pandoc_not_found_exits_external_tool_error(self, project_dir):
         from click.testing import CliRunner
         from syntagmax.cli import rms
+        from syntagmax.errors import ExitCode
 
         runner = CliRunner()
         out_dir = project_dir / 'out'
@@ -213,18 +214,19 @@ class TestPublishCLIWithPandoc:
         with patch('syntagmax.pandoc.check_pandoc', return_value=False), patch('syntagmax.pandoc.convert') as mock_convert:
             result = runner.invoke(rms, ['--cwd', str(project_dir), 'publish', '--all', '--docx', '--output', str(out_dir)])
 
-        assert result.exit_code == 0, result.output
+        assert result.exit_code == ExitCode.EXTERNAL_TOOL_ERROR, result.output
         # Markdown should still be produced
         md_file = out_dir / 'rec1.md'
         assert md_file.exists()
         # Convert should never be called
         mock_convert.assert_not_called()
-        # Warning should be visible
-        assert 'pandoc not found' in result.output.lower() or 'not found' in result.output.lower()
+        # Error should be visible
+        assert 'pandoc' in result.output.lower() and 'not found' in result.output.lower()
 
     def test_pandoc_conversion_failure_exits_nonzero(self, project_dir):
         from click.testing import CliRunner
         from syntagmax.cli import rms
+        from syntagmax.errors import ExitCode
 
         runner = CliRunner()
         out_dir = project_dir / 'out'
@@ -235,7 +237,7 @@ class TestPublishCLIWithPandoc:
         ):
             result = runner.invoke(rms, ['--cwd', str(project_dir), 'publish', '--all', '--docx', '--output', str(out_dir)])
 
-        assert result.exit_code == 1
+        assert result.exit_code == ExitCode.EXTERNAL_TOOL_ERROR
         # Markdown should still be produced
         md_file = out_dir / 'rec1.md'
         assert md_file.exists()
@@ -244,9 +246,10 @@ class TestPublishCLIWithPandoc:
 
     def test_partial_pandoc_failure_exits_nonzero(self, tmp_path):
         """When one record's Pandoc conversion fails, all conversions are still
-        attempted but the command exits with code 1."""
+        attempted and the command exits with EXTERNAL_TOOL_ERROR."""
         from click.testing import CliRunner
         from syntagmax.cli import rms
+        from syntagmax.errors import ExitCode
 
         # Set up project with two input records
         dot_syntagmax = tmp_path / '.syntagmax'
@@ -276,7 +279,7 @@ class TestPublishCLIWithPandoc:
         ):
             result = runner.invoke(rms, ['--cwd', str(tmp_path), 'publish', '--all', '--docx', '--output', str(out_dir)])
 
-        assert result.exit_code == 1
+        assert result.exit_code == ExitCode.EXTERNAL_TOOL_ERROR
         # Both markdown files should be produced
         assert (out_dir / 'rec1.md').exists()
         assert (out_dir / 'rec2.md').exists()

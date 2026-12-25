@@ -128,9 +128,9 @@ def load_publish_config(path: Path | None, root_dir: Path, *, explicit: bool = F
     resolved_path = Path(root_dir, path) if not path.is_absolute() else path
     if not resolved_path.is_file():
         if explicit:
-            from syntagmax.errors import FatalError
+            from syntagmax.errors import ConfigurationError
 
-            raise FatalError([f"Publish config file not found: '{resolved_path}' (specified as '{path}' in input record)"])
+            raise ConfigurationError([f"Publish config file not found: '{resolved_path}' (specified as '{path}' in input record)"])
         return PublishConfig()
 
     try:
@@ -142,17 +142,17 @@ def load_publish_config(path: Path | None, root_dir: Path, *, explicit: bool = F
         elif suffix == '.toml':
             data = tomllib.loads(content)
         else:
-            from syntagmax.errors import FatalError
+            from syntagmax.errors import ConfigurationError
 
-            raise FatalError([f"Unsupported publish config format '{suffix}' for '{resolved_path}'. Use .yaml, .yml, or .toml."])
+            raise ConfigurationError([f"Unsupported publish config format '{suffix}' for '{resolved_path}'. Use .yaml, .yml, or .toml."])
 
         return PublishConfig.model_validate(data)
     except Exception as e:
-        from syntagmax.errors import FatalError
+        from syntagmax.errors import ConfigurationError
 
-        if isinstance(e, FatalError):
+        if isinstance(e, ConfigurationError):
             raise
-        raise FatalError([f"Failed to load publish config from '{resolved_path}': {e}"])
+        raise ConfigurationError([f"Failed to load publish config from '{resolved_path}': {e}"])
 
 
 def resolve_publish_file(directory: Path) -> Path | None:
@@ -171,10 +171,10 @@ def resolve_publish_file(directory: Path) -> Path | None:
     has_toml = toml_path.is_file()
 
     if (has_yaml or has_yml) and has_toml:
-        from syntagmax.errors import FatalError
+        from syntagmax.errors import ConfigurationError
 
         yaml_name = 'publish.yaml' if has_yaml else 'publish.yml'
-        raise FatalError([f"Both {yaml_name} and publish.toml found in '{directory}'. Please use only one."])
+        raise ConfigurationError([f"Both {yaml_name} and publish.toml found in '{directory}'. Please use only one."])
 
     if has_yaml:
         return yaml_path

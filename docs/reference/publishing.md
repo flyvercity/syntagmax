@@ -81,9 +81,10 @@ syntagmax publish --all --docx --docx-template none
 
 ### Behaviour
 
-- The Markdown file is always generated first, regardless of conversion success.
+- The Markdown file (and copied images) are always generated first, regardless of conversion success.
 - DOCX/PDF files are placed alongside the Markdown with the same base name (e.g., `rec1.md` → `rec1.docx`).
-- If Pandoc is not found or conversion fails, a warning is logged with the exit status, the Markdown file is preserved, and the command exits successfully.
+- If `--docx` or `--pdf` is requested and Pandoc is not found on `PATH` or conversion fails, the Markdown file is preserved and the command exits with code `69` (`EXTERNAL_TOOL_ERROR`).
+- If duplicate explicit block IDs or extraction errors occur during publishing, the Markdown file is written and the command exits with code `1` (`VALIDATION_ERROR`). See [Exit Codes Reference](exit-codes.md).
 
 ## Publish Configuration Reference
 

@@ -39,9 +39,13 @@ class FileLocation(Location):
 
 
 class LineLocation(Location):
-    def __init__(self, loc_file: str, loc_lines: tuple[int, int]):
+    def __init__(self, loc_file: str, loc_lines: tuple[int, int], content_end: int | None = None):
         self.loc_file = loc_file
         self.loc_lines = loc_lines
+        #: Inclusive last line (1-based) that belongs to the artifact, when the extractor
+        #: knows it. `loc_lines[1]` may point one line past the artifact for artifacts
+        #: terminated by a blank line or a heading; `None` means `loc_lines[1]`.
+        self.content_end = content_end
 
     def filepath(self) -> str:
         return self.loc_file

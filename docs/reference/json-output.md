@@ -40,7 +40,7 @@ In `--json` mode, status messages, warnings and log output (both rich messages a
 
 ## Exit codes
 
-Exit codes do not depend on the output format. `analyze --json` exits with `1` when the report contains errors, exactly like Markdown mode (see [CLI reference](CLI.md#analyze)).
+Exit codes do not depend on the output format. `analyze --json` and `trace --json` exit with `1` (`VALIDATION_ERROR`) when domain/extraction errors are present, and any fatal error writes its message exclusively to **stderr** (leaving stdout empty if aborted before report emission) and exits with its class-specific code (`2`, `66`, `74`, `76`, `77`, `78`, etc.). See the [Exit Codes Reference](exit-codes.md).
 
 ## Common structure
 

@@ -11,7 +11,8 @@ from pathlib import Path
 
 from syntagmax.blocks import TextBlock
 from syntagmax.config import Config
-from syntagmax.extract import EXTRACTORS
+from syntagmax.errors import ConfigurationError
+from syntagmax.extract import get_extractor_class
 from syntagmax.utils import pprint
 
 
@@ -124,8 +125,7 @@ def renumber_markers(
         target_records.append(record)
 
     if section and not target_records:
-        pprint(f'[red]Error: Section "{section}" not found or has no markers configured.[/red]')
-        return
+        raise ConfigurationError(f'Section "{section}" not found or has no markers configured.')
 
     if not target_records:
         pprint('[yellow]No input records with markers found.[/yellow]')
@@ -146,7 +146,7 @@ def renumber_markers(
     unmarked_blocks: list[_UnmarkedBlock] = []
 
     for record in target_records:
-        extractor = EXTRACTORS[record.driver](config, record, config.metamodel)
+        extractor = get_extractor_class(record.driver, record.name)(config, record, config.metamodel)
         sorted_paths = sorted(record.filepaths, key=lambda p: p.relative_to(record.record_base).as_posix())
 
         for filepath in sorted_paths:

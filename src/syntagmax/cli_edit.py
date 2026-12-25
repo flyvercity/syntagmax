@@ -10,7 +10,7 @@ import click
 import syntagmax.utils as u
 from syntagmax.config import Params
 from syntagmax.edit import renumber_artifacts
-from syntagmax.edit_attrs import manipulate_attributes, load_csv_mapping
+from syntagmax.edit_attrs import load_csv_mapping, manipulate_attributes
 from syntagmax.edit_markers import renumber_markers
 
 
@@ -23,22 +23,26 @@ def edit():
 @click.pass_obj
 @click.argument(
     'config_path',
-    type=click.Path(exists=True),
-    default='.syntagmax/config.toml',
+    type=click.Path(),
+    default=None,
+    required=False,
 )
 @click.option('--all', 'renumber_all', is_flag=True, help='Process all artifacts')
 @click.option('--atype', help='Filter by artifact type')
 @click.option('--force', is_flag=True, help='Renumber all artifacts from 1, ignoring existing valid IDs')
 @click.option('--dry-run', is_flag=True, help='Perform a dry run without modifications')
-def identification(obj: Params, config_path: Path, renumber_all: bool, atype: str | None, force: bool, dry_run: bool):
+def identification(obj: Params, config_path: str | None, renumber_all: bool, atype: str | None, force: bool, dry_run: bool):
     if not renumber_all and not atype:
-        u.pprint('[red]Either --all or --atype must be specified.[/red]')
-        raise SystemExit(1)
+        raise click.UsageError('Either --all or --atype must be specified.')
+    if renumber_all and atype:
+        raise click.UsageError('Cannot specify both --all and --atype.')
 
-    configurator = u.load_config_or_exit(obj, config_path)
+    effective_config = config_path or obj['config_file']
+    configurator = u.load_config_or_exit(obj, effective_config)
     success = renumber_artifacts(configurator, atype, dry_run, force)
     if not success:
-        raise SystemExit(1)
+        return 1
+    return 0
 
 
 @edit.command('attrs', help='Add, remove, or replace attributes on artifacts in bulk')
@@ -46,8 +50,8 @@ def identification(obj: Params, config_path: Path, renumber_all: bool, atype: st
 @click.option(
     '-f',
     '--config-file',
-    type=click.Path(exists=True),
-    default='.syntagmax/config.toml',
+    type=click.Path(),
+    default=None,
     help='Path to config file',
 )
 @click.option('-o', '--operation', type=click.Choice(['add', 'del', 'replace']), default='add', help='Operation to perform')
@@ -55,14 +59,14 @@ def identification(obj: Params, config_path: Path, renumber_all: bool, atype: st
 @click.option('-n', '--name', default=None, help='Attribute name (omit for add to use metamodel mandatory attrs)')
 @click.option('-l', '--value', default=None, help='Attribute value (defaults to TBD for add)')
 @click.option('-s', '--section', required=True, help='Input record name')
-@click.option('--csv', 'csv_path', type=click.Path(exists=True), default=None, help='CSV file for value lookup')
+@click.option('--csv', 'csv_path', type=click.Path(), default=None, help='CSV file for value lookup')
 @click.option('--csv-id-column', default='id', help='CSV column for artifact ID matching')
 @click.option('--csv-value-column', default='value', help='CSV column for attribute value')
 @click.option('-d', '--csv-delimiter', default=',', help='CSV column delimiter')
 @click.option('--dry-run', is_flag=True, help='Preview changes without modifying files')
 def attrs(
     obj: Params,
-    config_file: Path,
+    config_file: str | None,
     operation: str,
     target_type: str,
     name: str | None,
@@ -74,27 +78,24 @@ def attrs(
     csv_delimiter: str,
     dry_run: bool,
 ):
-    # Validation
     if operation in ('del', 'replace') and name is None:
-        u.pprint('[red]--name is required for del and replace operations.[/red]')
-        return
+        raise click.UsageError('--name is required for del and replace operations.')
 
     if operation == 'add' and name is None and value is not None:
-        u.pprint('[red]Cannot specify --value without --name for metamodel-driven add.[/red]')
-        return
+        raise click.UsageError('Cannot specify --value without --name for metamodel-driven add.')
 
     if operation == 'replace' and value is None and csv_path is None:
-        u.pprint('[red]--value or --csv is required for replace operation.[/red]')
-        return
+        raise click.UsageError('--value or --csv is required for replace operation.')
 
-    configurator = u.load_config_or_exit(obj, config_file)
+    effective_config = config_file or obj['config_file']
+    configurator = u.load_config_or_exit(obj, effective_config)
 
     # Load CSV mapping if provided
     csv_mapping = None
     if csv_path:
         csv_mapping = load_csv_mapping(Path(csv_path), csv_id_column, csv_value_column, csv_delimiter)
 
-    manipulate_attributes(
+    return manipulate_attributes(
         config=configurator,
         section=section,
         operation=operation,
@@ -115,23 +116,23 @@ def markers():
 @click.pass_obj
 @click.argument(
     'config_path',
-    type=click.Path(exists=True),
-    default='.syntagmax/config.toml',
+    type=click.Path(),
+    default=None,
+    required=False,
 )
 @click.option('--all', 'renumber_all', is_flag=True, help='Renumber across all input records')
 @click.option('--section', default=None, help='Restrict to a specific input record')
 @click.option('--marker', default=None, help='Only renumber blocks of a specific marker type')
 @click.option('--dry-run', is_flag=True, help='Show planned changes without modifying files')
-def markers_renumber(obj: Params, config_path: Path, renumber_all: bool, section: str | None, marker: str | None, dry_run: bool):
+def markers_renumber(obj: Params, config_path: str | None, renumber_all: bool, section: str | None, marker: str | None, dry_run: bool):
     if not renumber_all and not section:
-        u.pprint('[red]Either --all or --section must be specified.[/red]')
-        return
+        raise click.UsageError('Either --all or --section must be specified.')
 
     if renumber_all and section:
-        u.pprint('[red]Cannot specify both --all and --section.[/red]')
-        return
+        raise click.UsageError('Cannot specify both --all and --section.')
 
-    configurator = u.load_config_or_exit(obj, config_path)
+    effective_config = config_path or obj['config_file']
+    configurator = u.load_config_or_exit(obj, effective_config)
     renumber_markers(
         config=configurator,
         section=section,
