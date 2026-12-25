@@ -896,4 +896,6 @@ print(updated.fields.get('status'))
 
 `open_project` returns a synchronous, thread-safe `Session`. Reads return structured `ArtifactView` dataclasses, `analyse()` returns structured `Diagnostic` objects, and the write seam (`edit`/`create`/`delete`) currently supports only the obsidian driver — call `session.capabilities(driver)` to discover what a driver supports. Writes mutate files on disk but never commit; Git remains the host's responsibility.
 
+`session.metamodel()` returns the project metamodel (artifact types, attributes, value types, mandatory flags, enum values, trace parents) as a JSON-serializable dictionary, so form builders and other clients do not need to parse `project.syntagmax`. For the `obsidian` and `text` drivers, each `ArtifactView` also carries a `location` with the source file and inclusive line range of the artifact.
+
 For the full facade reference — `Options`, every `Session` method, `ArtifactView`, `Diagnostic`, `AnalysisResult`, the per-driver capability model, thread-safety, the `reload()` trade-off, and the `ReportError → Diagnostic` mapping — see [docs/reference/embedding-api.md](docs/reference/embedding-api.md).
