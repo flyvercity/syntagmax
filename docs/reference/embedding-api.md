@@ -194,7 +194,7 @@ The DSL has no range constraints, so none are emitted.
 ```
 
 - `file` is relative to the project base directory, with forward slashes.
-- `start_line` and `end_line` are 1-based and inclusive. `end_line` is the last line that belongs to the artifact (for example the closing YAML fence, the `[/REQ]` tag, or the last line before a blank line or heading). Replacing lines `start_line..end_line` replaces exactly the artifact.
+- `start_line` and `end_line` are 1-based and inclusive. `end_line` is the last line that belongs to the artifact (for example the closing YAML fence, the `[/REQ]` tag, or the last line before a blank line or heading). For the `obsidian` driver, replacing lines `start_line..end_line` replaces exactly the artifact. For the `text` driver the range is line-granular: a `[< ... >]` block may share its first or last line with surrounding source text.
 - Columns are not reported.
 
 | Driver | `location` |

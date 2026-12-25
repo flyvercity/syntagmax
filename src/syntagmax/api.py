@@ -65,6 +65,7 @@ class ArtifactView:
     #: token ``'location'``). Optional and defaulted for backward compatibility.
     location: dict[str, object] | None = None
 
+
 @dataclass
 class Diagnostic:
     """Public, structured representation of a single analysis issue (R2).
@@ -292,7 +293,6 @@ class Session:
         self._config = config
         self._lock = threading.Lock()
         self._cache: ArtifactMap | None = None
-        self._location_support: dict[tuple[str, str], bool] = {}
 
     def metamodel(self) -> dict:
         """Return the project metamodel as a JSON-serializable dict.
@@ -305,12 +305,8 @@ class Session:
         return metamodel_to_dict(self._config.metamodel, self._config.input_records())
 
     def _supports_location(self, artifact: Artifact) -> bool:
-        key = (artifact.driver, artifact.record.name if artifact.record else artifact.driver)
-        supported = self._location_support.get(key)
-        if supported is None:
-            supported = bool(get_extractor_class(*key).LOCATION_SUPPORT)
-            self._location_support[key] = supported
-        return supported
+        record_name = artifact.record.name if artifact.record else artifact.driver
+        return bool(get_extractor_class(artifact.driver, record_name).LOCATION_SUPPORT)
 
     def _location_of(self, artifact: Artifact) -> dict[str, object] | None:
         """Map an artifact's internal location to the public ``location`` dict (or ``None``)."""

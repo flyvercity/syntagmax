@@ -415,6 +415,7 @@ def is_attribute_mandatory(attr_name: str, atype: str, metamodel: dict | None) -
 
     return False
 
+
 # --- Export to a JSON-serializable structure (embedding API) ---
 
 _BUILTIN_ATTRIBUTES = ('id', 'contents')
