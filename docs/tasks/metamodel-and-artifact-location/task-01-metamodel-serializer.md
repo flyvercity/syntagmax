@@ -25,7 +25,7 @@ Implement the pure function `metamodel_to_dict(metamodel, input_records)` that t
 
 ## Implementation Guidance
 - **Files to create or modify**:
-  - `src/syntagmax/metamodel.py`: add `SCHEMA_VERSION = 1` and `metamodel_to_dict(metamodel: dict | None, input_records: Iterable[InputRecord] = ()) -> dict`. Import `InputRecord` only under `TYPE_CHECKING` to avoid a cycle with `config.py` (config imports metamodel).
+  - `src/syntagmax/metamodel.py`: add `SCHEMA_VERSION = 1` and `metamodel_to_dict(metamodel: dict | None, input_records: Iterable[InputRecord] = ()) -> dict`. Import `InputRecord` only under `TYPE_CHECKING` to avoid a cycle with `config.py` (config imports metamodel); import `Iterable` from `collections.abc` and `TYPE_CHECKING` from `typing`. `metamodel.py` has no `from __future__ import annotations`, so either add it at the top of the module or quote the annotation as `Iterable['InputRecord']`; otherwise import raises `NameError`.
   - `tests/test_metamodel_export.py`: new.
 - **Data/API behaviour**:
   - `metamodel` is `None` or has no `artifacts`: return `{'schema_version': 1, 'artifact_types': []}`.
