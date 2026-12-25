@@ -1,7 +1,7 @@
 ---
 draft: false
-consumed: false
-consumed-at:
+consumed: true
+consumed-at: 2026-12-25T10:59:59+02:00
 ---
 
 # Feature request: machine-readable metamodel and artifact location in syntagmax.api
