@@ -1,15 +1,15 @@
-﻿---
+---
 generated-by: "Split Tasks"
 source: docs/specs/metamodel-and-artifact-location.md
 generated-at: 2026-12-25T11:30:00+02:00
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 05: Documentation, changelog and full checks
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/metamodel-and-artifact-location.md`
 - **Depends on**: `task-02-session-metamodel.md`, `task-04-location-view-capabilities.md`
 - **Blocks**: `None`

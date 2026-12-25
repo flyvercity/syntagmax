@@ -23,6 +23,10 @@ class Extractor:
     #: The base class declares no capabilities; drivers opt in by overriding.
     WRITE_CAPABILITIES: set[str] = set()
 
+    #: Whether artifacts from this driver carry a reliable file/line location that the
+    #: embedding API may expose (`ArtifactView.location`). Drivers opt in by overriding.
+    LOCATION_SUPPORT: bool = False
+
     def __init__(self, config: Config, record: InputRecord, metamodel: dict | None = None):
         self._config = config
         self._record = record

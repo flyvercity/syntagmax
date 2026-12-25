@@ -1,4 +1,4 @@
-﻿---
+---
 generated-by: "Handoff Critique --task-level"
 generated-at: 2026-12-25T11:45:00+02:00
 status: applied

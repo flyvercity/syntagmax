@@ -389,11 +389,11 @@ def test_delete_obsidian_removes_artifact(tmp_path):
 def test_capabilities_obsidian_and_non_obsidian():
     session = _facade_session()
 
-    # Obsidian opts into the full write seam.
-    assert session.capabilities('obsidian') == {'edit', 'create', 'delete'}
+    # Obsidian opts into the full write seam and reports artifact locations.
+    assert session.capabilities('obsidian') == {'edit', 'create', 'delete', 'location'}
 
-    # The 'text' driver does not opt in -> empty capability set.
-    assert session.capabilities('text') == set()
+    # The 'text' driver has no write seam but reports artifact locations.
+    assert session.capabilities('text') == {'location'}
 
 
 def test_capabilities_accepts_input_record(tmp_path):
@@ -401,8 +401,9 @@ def test_capabilities_accepts_input_record(tmp_path):
     session = api.open_project(config_path, options=api.Options(no_git=True))
 
     records = {r.driver: r for r in session._config.input_records()}
-    assert session.capabilities(records['obsidian']) == {'edit', 'create', 'delete'}
-    assert session.capabilities(records['text']) == set()
+    assert session.capabilities(records['obsidian']) == {'edit', 'create', 'delete', 'location'}
+    assert session.capabilities(records['text']) == {'location'}
+    assert session.capabilities(records['sidecar']) == set()
 
 
 

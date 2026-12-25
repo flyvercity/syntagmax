@@ -1,15 +1,15 @@
-﻿---
+---
 generated-by: "Split Tasks"
 source: docs/specs/metamodel-and-artifact-location.md
 generated-at: 2026-12-25T11:30:00+02:00
 inputs-ready: false
 completed: false
-status: not-started
+status: done
 ---
 
 # Task 02: `Session.metamodel()`
 
-- [ ] **Completion**
+- [x] **Completion**
 - **Source spec**: `docs/specs/metamodel-and-artifact-location.md`
 - **Depends on**: `task-01-metamodel-serializer.md`
 - **Blocks**: `task-05-docs-and-checks.md`

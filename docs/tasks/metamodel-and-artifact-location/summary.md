@@ -1,4 +1,4 @@
-﻿# Task Summary: Machine-readable metamodel and artifact location in `syntagmax.api`
+# Task Summary: Machine-readable metamodel and artifact location in `syntagmax.api`
 
 - **Source spec**: `docs/specs/metamodel-and-artifact-location.md`
 - **Task directory**: `docs/tasks/metamodel-and-artifact-location/`

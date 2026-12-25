@@ -11,7 +11,7 @@ and this project uses [Calendar Versioning](https://calver.org/) with the scheme
 
 - Dedicated [Error Behaviour and Exit Codes Reference](docs/reference/exit-codes.md) documenting all CLI exit classes, command-by-command exit codes, stream/logging behaviour, and CI scripting examples (linked from `README.md`)
 - `ExitCode` enum and typed `FatalError` / `RMSException` subclasses (`ValidationFailureError`, `UsageFailureError`, `DataInputError`, `GitError`, `ExternalToolError`, `InternalError`, `FileSystemError`, `PluginError`, `WarningsPromotedError`, `ConfigurationError`, `InterruptedExecutionError`) in `syntagmax.errors`
-
+- Embedding API: `Session.metamodel()` returns the project metamodel as a versioned, JSON-serializable dictionary (artifact types in declaration order, attribute value types, mandatory/multiple flags, enum values, conditional rules, trace parents and markers), and `ArtifactView.location` gives each artifact's file and inclusive line range for the `obsidian` and `text` drivers (`None` for other drivers). `Session.capabilities()` now also reports the read token `'location'` for drivers that provide locations, so `text` returns `{'location'}` instead of an empty set ([Embedding API Reference](docs/reference/embedding-api.md))
 ### Changed
 
 - **Breaking (CLI exit codes):** Revised CLI error handling so each non-successful exit class returns a distinct numerical exit code (`0` success, `1` domain validation, `2` CLI usage, `65` input data/precondition, `66` Git/repository, `69` external tool/agent, `70` internal error, `74` filesystem I/O, `76` plugin error, `77` warnings promoted via `--warnings-as-errors`, `78` configuration/metamodel, `130` `SIGINT` interruption)

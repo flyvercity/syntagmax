@@ -77,6 +77,8 @@ class TextArtifact(Artifact):
 
 
 class TextExtractor(Extractor):
+    LOCATION_SUPPORT = True
+
     def __init__(self, config: Config, record: InputRecord, metamodel: dict | None = None):
         super().__init__(config, record, metamodel)
         grammar_path = Path(__file__).parent / 'text.lark'

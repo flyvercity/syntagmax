@@ -1,4 +1,4 @@
-﻿---
+---
 generated-by: "Handoff Critique"
 generated-at: 2026-12-25T11:20:00+02:00
 status: applied

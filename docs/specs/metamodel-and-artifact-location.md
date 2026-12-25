@@ -1,8 +1,8 @@
-﻿---
+---
 generated-by: "Plan Spec"
 source: docs/seed/metamodel-and-artifact-location.md
 generated-at: 2026-12-25T11:05:00+02:00
-status: split
+status: implemented
 critiqued-revision: 599d6a9
 ---
 
@@ -109,7 +109,7 @@ Rules: flat summary fields come from the first rule's `type_info` (summary `mand
 - `MarkdownExtractor` sets `content_end` to the inclusive last line of the artifact: segment text with trailing newlines stripped, `content_end = start_line + segment.rstrip('\r\n').count('\n')`. The segment passed to `_process_segment` already excludes the terminating heading/marker line. The `location_builder` callback signature is **not** changed (`ipynb.py` already uses a third parameter, `ci=cell_idx`, for the cell index). Instead `_process_segment` receives `content_end` and, after the artifact is built, sets `artifact.location.content_end` only when `type(artifact.location) is LineLocation` (exact type, so `NotebookLocation` is never touched and is reported as `None`). Segments are stripped with `rstrip('\r\n')` so CRLF input is handled.
 - `TextExtractor`'s `end_line` is already inclusive (line of the end token) and needs no change.
 - `Extractor.LOCATION_SUPPORT: bool = False`; `ObsidianExtractor` and `TextExtractor` set `True`.
-- `Session._to_view` maps `artifact.location`: `NotebookLocation` or non-`LineLocation` â†’ `None`; otherwise a dict with `end_line = content_end if not None else loc_lines[1]`. A driver is also treated as location-less if its extractor class has `LOCATION_SUPPORT` false, so plugin drivers cannot leak unreliable ranges.
+- `Session._to_view` maps `artifact.location`: `NotebookLocation` or non-`LineLocation` → `None`; otherwise a dict with `end_line = content_end if not None else loc_lines[1]`. A driver is also treated as location-less if its extractor class has `LOCATION_SUPPORT` false, so plugin drivers cannot leak unreliable ranges.
 - `Session.capabilities()` returns `WRITE_CAPABILITIES | {'location'}` when `LOCATION_SUPPORT` is true.
 
 ## Testing & Risk Strategy

@@ -111,6 +111,101 @@ The `Session` holds an internal `threading.Lock` guarding a cached `ArtifactMap`
 | `get(aid)` | `ArtifactView \| None` | The view for `aid`, or `None` when absent. |
 | `query(*, atype=None)` | `list[ArtifactView]` | All views, optionally filtered by `atype`. The synthetic `ROOT` pseudo-artifact is always excluded. |
 | `search(q)` | `list[ArtifactView]` | Case-insensitive search with AND semantics. Matches against `aid`, `atype`, and all `fields` including the `contents` body text; a multi-term query matches only when every whitespace-separated term is found across those searchable strings. |
+| `metamodel()` | `dict` | The project metamodel as a JSON-serializable dictionary. See [Metamodel](#metamodel). |
+
+`get`, `query` and `search` return views whose `location` field gives the artifact's position in its source file when the driver knows it. See [Artifact location](#artifact-location).
+
+### Metamodel
+
+```python
+def metamodel(self) -> dict
+```
+
+Returns the metamodel declared in `project.syntagmax` as plain `dict`/`list`/`str`/`bool`/`None` values, so `json.dumps(session.metamodel())` works without conversion. Clients such as form builders can use it instead of parsing the DSL or reading `config.toml`.
+
+The call is read-only. It does not extract artifacts, takes no lock, and builds a new dictionary on every call, so a host may mutate the result freely. A project without a configured metamodel returns `{"schema_version": 1, "artifact_types": []}`. Implicit types injected by the impact configuration (for example `TASK` when `tasks_enabled = true`) are included.
+
+```json
+{
+  "schema_version": 1,
+  "artifact_types": [
+    {
+      "atype": "REQ",
+      "marker": "REQ",
+      "attributes": [
+        {"name": "id", "type": "string", "mandatory": true, "multiple": false, "builtin": true},
+        {"name": "contents", "type": "string", "mandatory": true, "multiple": false, "builtin": true},
+        {"name": "parent", "type": "reference", "to_parent": true, "mandatory": false, "multiple": false, "builtin": false,
+         "rules": [{"type": "reference", "to_parent": true, "mandatory": false, "multiple": false, "condition": {"anchor": "derived", "negated": true}}]},
+        {"name": "status", "type": "enum", "values": ["draft", "active", "retired"], "mandatory": true, "multiple": false, "builtin": false},
+        {"name": "derived", "type": "boolean", "mandatory": true, "multiple": false, "builtin": false}
+      ],
+      "parents": [
+        {"atype": "SYS", "relation": "trace", "mandatory": true, "mode": "timestamp", "condition": {"anchor": "derived", "negated": true}}
+      ]
+    }
+  ]
+}
+```
+
+Top level:
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `schema_version` | `int` | Version of this structure, currently `1`. New keys may be added without a version change; renaming or removing a key increments it. |
+| `artifact_types` | `list` | One entry per artifact type, in `project.syntagmax` declaration order (injected types follow). |
+
+Artifact type:
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `atype` | `str` | The artifact type name. The DSL has no separate display name. |
+| `marker` | `str \| None` | The block marker (for example `REQ` in `[REQ]`) of the first `obsidian` input record with this `atype`, or `null` when no such record exists. |
+| `attributes` | `list` | One entry per attribute name, in declaration order. `id` and `contents` are included. |
+| `parents` | `list` | One entry per target of every `trace from <atype> to ...` rule, in declaration order. |
+
+Attribute:
+
+| Key | Type | Presence | Description |
+|-----|------|----------|-------------|
+| `name` | `str` | always | Attribute name. |
+| `type` | `str` | always | `string`, `integer`, `date`, `boolean`, `reference` or `enum`. |
+| `mandatory` | `bool` | always | `true` when any rule for the attribute is mandatory. Conditions are not evaluated: if `rules` is present, the attribute may be mandatory only when its condition holds. |
+| `multiple` | `bool` | always | `true` when the attribute accepts several values. |
+| `builtin` | `bool` | always | `true` for `id` and `contents`. |
+| `values` | `list[str]` | `enum` only | Allowed values, in declaration order. |
+| `custom_values` | `{"true": [...], "false": [...]}` | `boolean` with custom values | The accepted true and false spellings. |
+| `to_parent` | `bool` | `reference` only | `true` for `reference to parent` attributes, which hold parent IDs. The allowed parent types are listed in the type's `parents`. Other references are not restricted to a type by the DSL. |
+| `schema` | `str` | `id` with `as <schema>` | The ID schema, with the placeholders `{atype}` and `{num}` or `{num:N}` (zero-padded to `N` digits). |
+| `rules` | `list` | conditional or repeated rules | Every rule for the attribute, in declaration order. Each has `type`, `mandatory`, `multiple`, the type-specific keys above, and `condition`. |
+
+Optional keys are omitted, not set to `null`. A `condition` is `{"anchor": <boolean attribute>, "negated": <bool>}` or `null`.
+
+Parent entry: `atype` (target type), `relation` (always `"trace"` in schema version 1), `mandatory` (`bool`), `mode` (`"timestamp"` or `"commit"`) and `condition`.
+
+The DSL has no range constraints, so none are emitted.
+
+### Artifact location
+
+`ArtifactView.location` is either `None` or:
+
+```json
+{"file": "REQ/REQ-001.md", "start_line": 9, "end_line": 24}
+```
+
+- `file` is relative to the project base directory, with forward slashes.
+- `start_line` and `end_line` are 1-based and inclusive. `end_line` is the last line that belongs to the artifact (for example the closing YAML fence, the `[/REQ]` tag, or the last line before a blank line or heading). Replacing lines `start_line..end_line` replaces exactly the artifact.
+- Columns are not reported.
+
+| Driver | `location` |
+|--------|-----------|
+| `obsidian` | Reported |
+| `text` | Reported |
+| `ipynb` | `None` (line numbers are relative to a notebook cell) |
+| `simple-markdown`, `sidecar` | `None` (the artifact is a whole file) |
+| Other or plugin drivers | `None` unless the extractor sets `LOCATION_SUPPORT = True` |
+
+`Session.capabilities()` contains the token `'location'` for exactly the drivers that report a location.
 
 ### Analysis
 
@@ -142,12 +237,15 @@ def delete(self, aid: str) -> None
 def capabilities(self, driver_or_record: str | InputRecord) -> set[str]
 ```
 
-Returns the write capabilities for a driver or record, read from the extractor's `WRITE_CAPABILITIES` set. A host can call this to present only valid actions. In this phase:
+Returns the capabilities for a driver or record: the write capabilities from the extractor's `WRITE_CAPABILITIES` set, plus the read token `'location'` when the extractor sets `LOCATION_SUPPORT = True` (see [Artifact location](#artifact-location)). A host can call this to present only valid actions. In this phase:
 
 | Driver | Capabilities |
 |--------|--------------|
-| `obsidian` | `{'edit', 'create', 'delete'}` |
-| Any other driver (for example, `text`) | `set()` (empty) |
+| `obsidian` | `{'edit', 'create', 'delete', 'location'}` |
+| `text` | `{'location'}` |
+| Any other driver (for example, `sidecar`) | `set()` (empty) |
+
+To test whether a driver is writable, check for a specific token (`'edit' in caps`) rather than whether the set is empty.
 
 A string argument is treated as a driver name (the first matching configured input record is used, or a synthetic record is fabricated); an `InputRecord` is used directly.
 
@@ -175,6 +273,8 @@ A structured, public read view over an internal `Artifact`. It is deliberately d
 | `parents` | `list[dict[str, object]]` | One entry per parent link, each with keys `pid`, `nominal_revision`, and `is_suspicious`. |
 | `children` | `list[str]` | Sorted list of child artifact IDs. |
 | `latest_revision` | `Revision \| None` | Latest Git revision, or `None` (for example, when `no_git` is set). |
+| `body` | `str \| None` | The artifact's `contents` body text. |
+| `location` | `dict \| None` | `{'file', 'start_line', 'end_line'}` in the source file, or `None` when the driver cannot determine it. See [Artifact location](#artifact-location). |
 
 ---
 

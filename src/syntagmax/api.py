@@ -9,8 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from syntagmax.artifact import Artifact, ArtifactMap, Revision
+from syntagmax.artifact import Artifact, ArtifactMap, LineLocation, Revision
 from syntagmax.config import Config, InputRecord
+from syntagmax.metamodel import metamodel_to_dict
 from syntagmax.params import Params
 from syntagmax.report import ReportError
 
@@ -58,7 +59,11 @@ class ArtifactView:
     #: backwards-compatible for callers that construct an ``ArtifactView``
     #: without a body.
     body: str | None = None
-
+    #: Where the artifact lives in its source: ``{'file', 'start_line', 'end_line'}``
+    #: (1-based, inclusive; ``file`` is relative to the project base directory), or
+    #: ``None`` when the driver cannot determine it (see ``Session.capabilities``,
+    #: token ``'location'``). Optional and defaulted for backward compatibility.
+    location: dict[str, object] | None = None
 
 @dataclass
 class Diagnostic:
@@ -287,6 +292,37 @@ class Session:
         self._config = config
         self._lock = threading.Lock()
         self._cache: ArtifactMap | None = None
+        self._location_support: dict[tuple[str, str], bool] = {}
+
+    def metamodel(self) -> dict:
+        """Return the project metamodel as a JSON-serializable dict.
+
+        Read-only and side-effect free: it does not load artifacts, takes no lock and
+        builds a fresh dict on every call (``schema_version`` 1; see
+        :func:`syntagmax.metamodel.metamodel_to_dict`). A project without a metamodel
+        yields an empty ``artifact_types`` list.
+        """
+        return metamodel_to_dict(self._config.metamodel, self._config.input_records())
+
+    def _supports_location(self, artifact: Artifact) -> bool:
+        key = (artifact.driver, artifact.record.name if artifact.record else artifact.driver)
+        supported = self._location_support.get(key)
+        if supported is None:
+            supported = bool(get_extractor_class(*key).LOCATION_SUPPORT)
+            self._location_support[key] = supported
+        return supported
+
+    def _location_of(self, artifact: Artifact) -> dict[str, object] | None:
+        """Map an artifact's internal location to the public ``location`` dict (or ``None``)."""
+        loc = artifact.location
+        # Exact type: NotebookLocation lines are cell-relative, not file lines.
+        if type(loc) is not LineLocation or not self._supports_location(artifact):
+            return None
+        return {
+            'file': loc.loc_file,
+            'start_line': loc.loc_lines[0],
+            'end_line': loc.content_end if loc.content_end is not None else loc.loc_lines[1],
+        }
 
     def _load(self) -> ArtifactMap:
         """Compute the populated :class:`ArtifactMap` under the lock, once."""
@@ -332,6 +368,7 @@ class Session:
             children=sorted(artifact.children),
             latest_revision=artifact.latest_revision,
             body=artifact.contents(),
+            location=self._location_of(artifact),
         )
 
     def get(self, aid: str) -> ArtifactView | None:
@@ -598,11 +635,15 @@ class Session:
         )
 
     def capabilities(self, driver_or_record: str | InputRecord) -> set[str]:
-        """Return the write capabilities for a driver or record (E3, R1.7).
+        """Return the capabilities for a driver or record (E3, R1.7).
 
-        Reads the extractor's ``WRITE_CAPABILITIES`` set; drivers that do not
-        opt in report an empty set.
+        Contains the extractor's ``WRITE_CAPABILITIES`` tokens (``'edit'``, ``'create'``,
+        ``'delete'``) plus ``'location'`` when the driver reports artifact locations
+        (``ArtifactView.location``). Drivers that do not opt in report an empty set.
         """
         record = self._resolve_record(driver_or_record)
         extractor_cls = get_extractor_class(record.driver, record.name)
-        return set(extractor_cls.WRITE_CAPABILITIES)
+        caps = set(extractor_cls.WRITE_CAPABILITIES)
+        if extractor_cls.LOCATION_SUPPORT:
+            caps.add('location')
+        return caps

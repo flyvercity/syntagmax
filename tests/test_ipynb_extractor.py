@@ -90,3 +90,10 @@ def test_ipynb_extractor_basic(config, input_record, tmp_path):
     # Check locations
     assert str(artifacts[0].location) == 'test.ipynb[0]:1-7'
     assert str(artifacts[1].location) == 'test.ipynb[2]:1-7'
+
+    # The inclusive end line is never recorded on notebook (cell-relative) locations,
+    # and the cell index is preserved.
+    assert artifacts[0].location.loc_cell == 0
+    assert artifacts[1].location.loc_cell == 2
+    assert artifacts[0].location.content_end is None
+    assert artifacts[1].location.content_end is None

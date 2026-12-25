@@ -707,8 +707,15 @@ class MarkdownExtractor(MarkerSplitterMixin, ElementFilterMixin, Extractor):
         end_line: int,
         filepath: Path,
         location_builder: Callable[[int, int], Location],
+        content_end: int | None = None,
     ) -> Block:
-        """Process a segment of markdown, parse it, and build either an ArtifactBlock or an ErrorBlock."""
+        """Process a segment of markdown, parse it, and build either an ArtifactBlock or an ErrorBlock.
+
+        ``content_end`` is the inclusive last line of the artifact; it is recorded on plain
+        ``LineLocation`` objects only (never on ``NotebookLocation``, whose lines are cell-relative).
+        """
+        from syntagmax.artifact import LineLocation
+
         try:
             tree = self._parser.parse(segment)
             req_data = self._transformer.transform(tree)
@@ -803,6 +810,8 @@ class MarkdownExtractor(MarkerSplitterMixin, ElementFilterMixin, Extractor):
             builder.add_field('contents', contents)
 
             artifact = builder.build()
+            if content_end is not None and type(artifact.location) is LineLocation:
+                artifact.location.content_end = content_end
             if isinstance(artifact, MarkdownArtifact):
                 artifact.yaml_data = yaml_dict
                 for field in fields:
@@ -873,6 +882,9 @@ class MarkdownExtractor(MarkerSplitterMixin, ElementFilterMixin, Extractor):
             segment = markdown[start_pos:segment_end]
             start_line = markdown.count('\n', 0, start_pos) + 1
             end_line = markdown.count('\n', 0, segment_end) + 1
+            # Inclusive last line of the artifact (end_line may point one line past it
+            # for blank-line- and heading-terminated segments).
+            content_end = start_line + segment.rstrip('\r\n').count('\n')
 
             # Ensure segment ends with a newline for the Lark parser
             # (only needed for fallback-terminated segments that may lack one, e.g. EOF)
@@ -888,7 +900,7 @@ class MarkdownExtractor(MarkerSplitterMixin, ElementFilterMixin, Extractor):
 
             lg.debug(f'Found requirement at line {start_line}, parsing')
 
-            block = self._process_segment(segment, start_line, end_line, filepath, location_builder)
+            block = self._process_segment(segment, start_line, end_line, filepath, location_builder, content_end=content_end)
             blocks.append(block)
 
         # Capture trailing text

@@ -12,6 +12,7 @@ from syntagmax.extractors.markdown import MarkdownExtractor, apply_soft_line_bre
 
 class ObsidianExtractor(MarkdownExtractor):
     WRITE_CAPABILITIES = {'edit', 'create', 'delete'}
+    LOCATION_SUPPORT = True
 
     def driver(self) -> str:
         return 'obsidian'
