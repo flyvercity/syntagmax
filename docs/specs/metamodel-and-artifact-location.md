@@ -1,9 +1,9 @@
----
+﻿---
 generated-by: "Plan Spec"
 source: docs/seed/metamodel-and-artifact-location.md
 generated-at: 2026-12-25T11:05:00+02:00
-status: draft
-critiqued-revision:
+status: critiqued
+critiqued-revision: 599d6a9
 ---
 
 # Spec: Machine-readable metamodel and artifact location in `syntagmax.api`
@@ -99,15 +99,17 @@ Example output (abridged, shape normative):
 }
 ```
 
+Tolerance of injected types: `inject_task_metamodel` (`src/syntagmax/tasks.py`) inserts `IMPLICIT_TASK_METAMODEL`, which has no `artifact_name`, `id_rule` or `condition` keys, uses `'values'` (not `'allowed'`) for enum options, and is the same dict object for every task atype. The serializer therefore reads enum options as `type_info.get('allowed', type_info.get('values', []))`, uses `.get()` for every optional rule key, takes the type name from the dict key (not `artifact_name`), and never mutates or aliases the source. `tasks.py` is not changed. The `example/obsidian-driver` config sets `tasks_enabled = true`, so `TASK` is present in that fixture.
+
 Rules: flat summary fields come from the first rule's `type_info` (summary `mandatory`/`multiple` use "any rule"); `rules` is emitted per R7. `marker` is the marker of the first `obsidian` input record whose `default_atype` equals the type, else `null`. Absent optional keys (`values`, `custom_values`, `to_parent`, `schema`) are omitted, not `null`. Adding keys later is backward-compatible; renaming or removing a key requires bumping `schema_version`.
 
 ### Location
 
 - `LineLocation` gains an optional attribute `content_end: int | None = None` (constructor keyword, default `None`). `loc_lines` is untouched.
-- `MarkdownExtractor` sets `content_end` to the inclusive last line of the artifact: segment text with trailing newlines stripped, `content_end = start_line + segment.rstrip('\n').count('\n')`. The segment passed to `_process_segment` already excludes the terminating heading/marker line. The `location_builder` callback gains a third optional parameter (default keeps the ipynb call valid). `NotebookLocation` never sets it and is reported as `None`.
+- `MarkdownExtractor` sets `content_end` to the inclusive last line of the artifact: segment text with trailing newlines stripped, `content_end = start_line + segment.rstrip('\r\n').count('\n')`. The segment passed to `_process_segment` already excludes the terminating heading/marker line. The `location_builder` callback signature is **not** changed (`ipynb.py` already uses a third parameter, `ci=cell_idx`, for the cell index). Instead `_process_segment` receives `content_end` and, after the artifact is built, sets `artifact.location.content_end` only when `type(artifact.location) is LineLocation` (exact type, so `NotebookLocation` is never touched and is reported as `None`). Segments are stripped with `rstrip('\r\n')` so CRLF input is handled.
 - `TextExtractor`'s `end_line` is already inclusive (line of the end token) and needs no change.
 - `Extractor.LOCATION_SUPPORT: bool = False`; `ObsidianExtractor` and `TextExtractor` set `True`.
-- `Session._to_view` maps `artifact.location`: `NotebookLocation` or non-`LineLocation` → `None`; otherwise a dict with `end_line = content_end if not None else loc_lines[1]`. A driver is also treated as location-less if its extractor class has `LOCATION_SUPPORT` false, so plugin drivers cannot leak unreliable ranges.
+- `Session._to_view` maps `artifact.location`: `NotebookLocation` or non-`LineLocation` â†’ `None`; otherwise a dict with `end_line = content_end if not None else loc_lines[1]`. A driver is also treated as location-less if its extractor class has `LOCATION_SUPPORT` false, so plugin drivers cannot leak unreliable ranges.
 - `Session.capabilities()` returns `WRITE_CAPABILITIES | {'location'}` when `LOCATION_SUPPORT` is true.
 
 ## Testing & Risk Strategy
@@ -115,8 +117,8 @@ Rules: flat summary fields come from the first rule's `type_info` (summary `mand
 Critical paths and test levels:
 
 - **Serializer unit tests** (`tests/test_metamodel_export.py`): small DSL fixtures covering each type (`string`, `integer`, `date`, `boolean` with and without custom values, `reference` with and without `to parent`, `enum`, `multiple`), `id ... as <schema>`, mandatory vs optional, conditional and repeated rules (R7), trace parents with several targets (R8), declaration-order preservation (R2, R4), `json.dumps` round-trip, no aliasing (mutate result, re-call), and `None` metamodel (R9).
-- **API acceptance** (`tests/test_api.py`): on `example/obsidian-driver`, `Session.metamodel()` contains every declared type and attribute, and values match `project.syntagmax` (acceptance criteria 1 and 2). TASK-type injection with `Options(tasks=True)` is serialized without error. `marker` for `REQ`/`SYS` is correct and `null` for types without an obsidian record.
-- **Location**: a `tmp_path` project with one file holding artifacts terminated by each kind (YAML, `[/TAG]`, blank line, heading, next marker, EOF with and without trailing newline). Assert `get` returns the exact inclusive range for each (acceptance criterion 3), and that `query` and `search` return the same `location` for the same artifact. Text driver (`src/` in the example) returns a range. Sidecar, simple-markdown and ipynb artifacts return `None` (criterion 4). `capabilities` includes `'location'` for obsidian and text only; the two existing capability tests are updated.
+- **API acceptance** (`tests/test_api.py`): on `example/obsidian-driver`, `Session.metamodel()` contains every declared type and attribute, and values match `project.syntagmax` (acceptance criteria 1 and 2). The injected `TASK` type (present in the example because `tasks_enabled = true`) is serialized without error and `TASK.status` has `values == ['open', 'closed']`. A no-aliasing test mutates nested lists (`values`, `custom_values`) and `condition` dicts in the result and re-calls. `marker` for `REQ`/`SYS` is correct and `null` for types without an obsidian record.
+- **Location**: a `tmp_path` project with one file holding artifacts terminated by each kind (YAML, `[/TAG]`, blank line, heading, next marker, EOF with and without trailing newline, and CRLF line endings), plus an ipynb regression asserting `loc_cell` is unchanged. Assert `get` returns the exact inclusive range for each (acceptance criterion 3), and that `query` and `search` return the same `location` for the same artifact. Text driver (`src/` in the example) returns a range. Sidecar, simple-markdown and ipynb artifacts return `None` (criterion 4). `capabilities` includes `'location'` for obsidian and text only; the two existing capability tests are updated.
 - **Regression**: existing extractor, write seam (`edit`/`delete` on multi-artifact files) and diagnostics-location tests pass unchanged, proving `loc_lines` semantics are intact. Add one write-seam regression on a blank-line-terminated artifact.
 - **Docs**: a test or doc-check is not required; the doc update is reviewed in code review.
 
